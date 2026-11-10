@@ -120,15 +120,13 @@ Projeto no Jira: <https://analiseprojsistemas.atlassian.net/jira/software/projec
 
 ## Uso de IA
 
-**Ferramentas:** Claude (Anthropic), incluindo o Claude Code com o modelo Claude Opus 5.5, e ChatGPT (OpenAI).
+**Como trabalhamos:** discutimos a ideia em grupo e escrevemos um documento prévio. A IA foi usada depois, para organizar esse documento em um formato mais claro.
 
-**Para que usamos:**
+**Ferramentas:** Claude (Anthropic), modelo Claude Opus 5.5, e ChatGPT (OpenAI).
 
-- discutir opções de stack e de metodologia de gestão;
-- sugerir nomes e organizar a estrutura deste documento e do cronograma;
-- revisar a redação do README.
+**Para que usamos:** organizar o texto do README, sugerir nomes e configurar o Docker.
 
-**Como revisamos:** todo texto gerado foi comparado com a especificação da disciplina e ajustado pelo grupo. Um exemplo: no começo a IA tratou o projeto como um sistema de pedidos e vendas. Ao comparar com a especificação, corrigimos o enfoque para PCP, já que os pedidos servem só como ponto de partida para a produção.
+**Como revisamos:** conferimos tudo com a especificação e corrigimos o que não batia.
 
 ## Entregas
 
