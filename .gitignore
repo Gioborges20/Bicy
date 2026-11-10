@@ -1,0 +1,10 @@
+.env
+*:Zone.Identifier
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
+Thumbs.db
+
+# Instruções para assistentes de IA (fora do repositório por enquanto)
+AGENTS.md
+CLAUDE.md
