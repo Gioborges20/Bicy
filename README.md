@@ -1,217 +1,151 @@
-# Giro
+# Bicyclo
 
-# Resumo do projeto: sistema de PCP para fábrica de bicicletas
+Sistema de planejamento e controle da produção (PCP) da **Vai de Bicy**, fábrica fictícia de bicicletas.
 
-Disciplina: Análise e Projeto de Sistemas (Prof. Rafael Peiter), Ciência da Computação, UNISC.
-Foco deste documento: **Entrega 1 (10/11/2026), estudo de caso**.
+Trabalho da disciplina de Análise e Projeto de Sistemas, curso de Ciência da Computação da UNISC, com o prof. Rafael Peiter.
 
-> Nome da empresa: Giro Flow | Nome do sistema: GiroDash | Integrantes: Anna Luiza Schmitt, Érika Silveira Watte, Geórgia Gonçalves da Rosa, Giovana Borges, Natália Maria Keller e Vinícios Alex de Azeredo.
+**Grupo:** Anna Luiza Schmitt, Érika Silveira Watte, Geórgia Gonçalves da Rosa, Giovana Borges, Natália Maria Keller e Vinícios Alex de Azeredo.
+
+Este documento é o estudo de caso da primeira entrega (10/11/2026). Ao longo do semestre ele vai ganhar as instruções de instalação, a estrutura de pastas e os arquivos JSON do sistema.
 
 ---
 
-## 1. Ideia do projeto
+## A empresa
 
-Uma fábrica de bicicletas recebe pedidos de lojas e distribuidores, mas hoje controla pedidos, estoque e produção em planilhas separadas. Ninguém sabe com rapidez **o que, quanto e quando produzir**, nem se o pedido sai no prazo.
+A Vai de Bicy é uma indústria de médio porte em Santa Cruz do Sul (RS), com cerca de 80 funcionários. Ela vende para lojas de bicicleta, redes de varejo e distribuidores do Rio Grande do Sul e de Santa Catarina.
 
-O sistema de **PCP (Planejamento e Controle da Produção)** junta essas informações e responde a quatro perguntas:
+Os quadros são feitos dentro da fábrica, a partir de tubos de alumínio. O resto (pneus, freios, correntes, selins etc.) é comprado de fornecedores e montado na linha.
 
-| Pergunta | Como o sistema responde |
+### Produtos
+
+| Produto | Para quem |
 |---|---|
-| O que produzir? | Consulta dos pedidos pendentes |
-| Quanto material preciso? | Estrutura do produto e cálculo de necessidades |
-| Tenho material? | Comparação com o estoque, apontando faltas |
-| Dá para entregar no prazo? | Ordens de produção, programação e controle de prazos |
+| Urbana aro 700 | Quem usa a bicicleta para ir ao trabalho ou à faculdade |
+| Mountain bike aro 29 | Trilha e estrada de chão |
+| Infantil aro 16 | Crianças de 4 a 7 anos |
+| Kit de rodas aro 29 | Vendido separado, para reposição |
 
-Importante: o projeto **não é um sistema de vendas**. Os pedidos são só o ponto de partida da produção.
+### Materiais
+
+- **Matéria-prima:** tubo de alumínio e tinta em pó.
+- **Componentes comprados:** guidão, selim, pneu, câmara, corrente, freio, aro e cubo.
+- **Embalagem:** caixa de papelão e espuma de proteção.
+
+Vários componentes são usados em mais de um modelo. O pneu aro 29, por exemplo, vai tanto na mountain bike quanto no kit de rodas. Quando os dois têm pedido na mesma semana, um acaba tirando material do outro.
+
+### Processo de fabricação
 
 ```mermaid
 flowchart LR
-    A["Pedidos<br/>de clientes"] --> B["Estrutura<br/>do produto"]
-    B --> C["Cálculo de<br/>necessidades"]
-    C --> D{"Estoque<br/>cobre?"}
-    D -->|Sim| E["Ordem de<br/>produção"]
-    D -->|Não| F["Alerta de falta<br/>de material"]
-    E --> G["Programação e<br/>sequenciamento"]
-    G --> H["Acompanhamento<br/>e prazos"]
-    H --> I["Visão geral<br/>do PCP"]
+    A["Corte dos tubos"] --> B["Solda do quadro"] --> C["Pintura eletrostática"] --> D["Montagem e embalagem"]
 ```
 
----
+A pintura é o gargalo: a estufa de cura comporta poucos quadros por vez, então qualquer atraso ali empurra a montagem inteira. Quando uma máquina para por manutenção, as ordens precisam ser reprogramadas.
 
-## 2. Metodologia de gestão: Kanban (sem sprints)
+## O problema
 
-O trabalho flui continuamente por um quadro no Jira, e o controle vem do **limite de itens em andamento (WIP)**, não de ciclos fixos.
+Hoje pedidos, estoque e produção ficam em planilhas separadas, cada uma mantida por um setor. Na prática isso gera três situações recorrentes:
+
+1. A falta de pneu ou de freio só aparece quando a bicicleta já está na montagem.
+2. O encarregado reorganiza a fila de produção à mão, sem saber direito o impacto nos prazos.
+3. O atraso de um pedido só é percebido quando o cliente liga cobrando.
+
+Ninguém consegue responder rápido o que, quanto e quando produzir, nem se um pedido vai sair no prazo.
+
+## O que o Bicyclo vai fazer
+
+O Bicyclo junta essas informações em um só lugar. Ele parte dos pedidos pendentes, calcula o material necessário pela estrutura de cada produto, confere com o estoque e ajuda a programar e acompanhar as ordens de produção.
 
 ```mermaid
 flowchart LR
-    B["Backlog"] --> T["A fazer"] --> E["Em andamento<br/>(WIP limitado)"] --> R["Em revisão<br/>(PR aberto)"] --> X["Em teste"] --> C["Concluído"]
+    P["Pedidos pendentes"] --> E["Estrutura do produto"] --> N["Cálculo de necessidades"] --> V{"Estoque cobre?"}
+    V -->|sim| O["Ordem de produção"] --> S["Programação e acompanhamento"]
+    V -->|não| F["Alerta de falta"]
 ```
 
-| Regra | Definição |
+Funcionalidades previstas, de acordo com a especificação:
+
+- consulta de pedidos pendentes (cliente, produto, quantidade e prazo);
+- estrutura de cada produto, com materiais e quantidades;
+- cálculo de necessidades de material para a produção planejada;
+- verificação de estoque, apontando faltas;
+- ordens de produção com produto, quantidade, prazo e recurso;
+- programação das ordens (datas, prioridade e recurso), com sequência ajustável;
+- acompanhamento da situação de cada ordem: planejada, em andamento, concluída ou atrasada;
+- progresso da produção (planejado, produzido, restante e percentual);
+- controle de prazos, destacando ordens que vão terminar depois da data do pedido;
+- uma tela de visão geral do PCP com pendências e atrasos.
+
+Os dados de partida vêm de sete arquivos JSON criados pelo grupo (produtos, materiais, estrutura, estoque, pedidos, recursos e ordens de produção), seguindo o layout fornecido pelo professor. Eles são importados para o banco na carga inicial e não ficam fixos no código. Vamos incluir pelo menos um pedido que pode ser atendido e um que esbarra em falta de estoque.
+
+Se sobrar tempo, vamos implementar o controle por linha de produção, que vale ponto extra.
+
+## Ferramentas e tecnologias
+
+| | |
 |---|---|
-| Limite de WIP | 1 a 2 itens por pessoa em "Em andamento" e "Em revisão" |
-| Backlog priorizado | O topo da lista entra primeiro quando abre vaga no fluxo |
-| Definição de pronto | Código revisado em PR, testes passando e documentação atualizada |
-| Documentação como cartão | Documentos e protótipos têm o mesmo peso que o código no quadro |
-| Métricas | Diagrama de fluxo cumulativo e tempo de ciclo, gerados pelo Jira |
-| Marcos de checagem | Alinhados às três entregas da disciplina (10/11, 17/11 e 01/12) |
+| Backend | PHP com Laravel |
+| Frontend | Vue 3 |
+| Banco de dados | MySQL |
+| Contêineres | Docker |
+| IDE | VS Code |
+| Versionamento | Git |
+| Repositório | GitHub |
+| Gestão das entregas | Jira |
 
-### Riscos acompanhados
+O Laravel expõe uma API REST e o Vue 3 consome essa API como uma aplicação separada. Backend, frontend e MySQL rodam em contêineres Docker, para que o projeto suba igual na máquina de qualquer integrante e na do professor. A importação dos JSONs vai ser um comando Artisan.
 
-| Risco | Probabilidade | Resposta |
-|---|---|---|
-| Prazo curto até as entregas | Alta | Priorizar funcionalidades e congelar escopo antes do fim |
-| JSONs inconsistentes entre si | Média | Script ou checklist de validação das referências |
-| Alterações na programação perdidas ao reiniciar | Média | Gravar no MySQL; a carga dos JSONs não sobrescreve alterações |
-| Ambiente que só funciona em uma máquina | Média | Docker e README testado em máquina limpa |
-| Jira alimentado só no final | Média | Atualizar cartões continuamente (vale 2 pontos) |
-| Escopo crescer demais | Média | Linha de produção (extra) só se o restante estiver em dia |
+As versões exatas de cada ferramenta entram aqui quando o ambiente estiver montado.
 
----
+## Como organizamos o trabalho
 
-## 3. Entrega 1 (10/11/2026): o que a especificação exige
+Usamos o Jira com um quadro Kanban, sem sprints. Como as entregas da disciplina já marcam o ritmo (10/11, 17/11 e 01/12), preferimos um fluxo contínuo com limite de tarefas em andamento.
 
-```mermaid
-flowchart TB
-    D["Documento de<br/>estudo de caso"] --> I1["Nome da empresa"]
-    D --> I2["Nome do sistema"]
-    D --> I3["Contexto da empresa"]
-    D --> I4["Ferramentas e tecnologias"]
-    D --> I5["Ferramentas de gerenciamento"]
-    D --> I6["Uso de IA"]
-    D --> I7["Apresentação em aula"]
-```
+Colunas do quadro: Backlog → A fazer → Em andamento → Em revisão → Em teste → Concluído.
 
-| Item exigido | Situação | Observação |
-|---|---|---|
-| Nome da empresa | A definir | Opções: Pampa Cycles, Guri Bikes, Velocità Bikes, Roda Viva Bikes |
-| Nome do sistema | A definir | Opções: PCP Bike, Cadência, Giro, SincroProd (diferente do nome da empresa) |
-| Contexto da empresa | Em escrita | Ver seção 4 |
-| Ferramentas e tecnologias | Definido | Ver seção 5 |
-| Ferramentas de gerenciamento | Definido | Jira em Kanban, ver seção 2 |
-| Seção **Uso de IA** | A preencher | Ver seção 6 |
-| Apresentação do documento | Pendente | Ensaiar em grupo |
+Combinados do grupo:
 
-**Fora da Entrega 1** (não é exigido agora): os 7 arquivos JSON, protótipos, código, UML e DER. UML e DER são boas práticas opcionais, não exigências da especificação.
+- cada pessoa fica com no máximo duas tarefas entre "Em andamento" e "Em revisão";
+- o topo do backlog é sempre o próximo a entrar;
+- uma tarefa só vai para "Concluído" depois de revisada em pull request no GitHub;
+- documentação e protótipos também viram cartões no quadro, não só código;
+- os cartões são atualizados durante o trabalho, não no fim.
 
----
+Riscos que estamos acompanhando:
 
-## 4. Contexto da empresa (conteúdo do estudo de caso)
+- **Prazo curto entre as entregas.** Fechar o escopo cedo e deixar o ponto extra por último.
+- **JSONs inconsistentes entre si** (um pedido de produto que não existe, por exemplo). Revisar as referências antes de importar.
+- **Ambiente que só funciona em uma máquina.** Por isso o Docker, e o passo a passo será testado num computador limpo.
+- **Alterações de programação perdidas ao reiniciar.** Elas ficam gravadas no MySQL e a carga dos JSONs não sobrescreve.
 
-### 4.1 Perfil
-- **Segmento:** indústria de bicicletas
-- **Porte e localização:** `[definir, ex.: média indústria no RS]`
-- **Clientes:** lojas de bicicleta, redes de varejo e distribuidores
+Projeto no Jira: <https://analiseprojsistemas.atlassian.net/jira/software/projects/KAN/list>
 
-### 4.2 Produtos (3 a 4 modelos)
-| Produto | Descrição |
+## Uso de IA
+
+**Ferramentas:** Claude (Anthropic), incluindo o Claude Code com o modelo Claude Opus 5.5, e ChatGPT (OpenAI).
+
+**Para que usamos:**
+
+- discutir opções de stack e de metodologia de gestão;
+- sugerir nomes e organizar a estrutura deste documento e do cronograma;
+- revisar a redação do README.
+
+**Como revisamos:** todo texto gerado foi comparado com a especificação da disciplina e ajustado pelo grupo. Um exemplo: no começo a IA tratou o projeto como um sistema de pedidos e vendas. Ao comparar com a especificação, corrigimos o enfoque para PCP, já que os pedidos servem só como ponto de partida para a produção.
+
+## Entregas
+
+| Data | Entrega |
 |---|---|
-| Bicicleta urbana | Uso diário na cidade |
-| Mountain bike | Uso off-road |
-| Bicicleta infantil | Aro menor, mais simples |
-| Kit de rodas (opcional) | Conjunto de rodas vendido separado |
+| 10/11/2026 | Estudo de caso (este documento) |
+| 17/11/2026 | Protótipos de pelo menos 3 telas |
+| 01/12/2026 | Sistema funcionando, código no GitHub, JSONs e link do Jira |
 
-### 4.3 Componentes e materiais
+Critérios de avaliação: organização e uso das ferramentas de gestão (2,0), protótipo e interface (2,0), funcionalidade (3,0), apresentação e entrega conforme os requisitos (3,0) e controle por linha de produção como extra (1,0).
 
-```mermaid
-flowchart LR
-    MP["Matéria-prima<br/>tubo de alumínio,<br/>tinta em pó"] --> P["Produto<br/>acabado"]
-    CP["Componentes<br/>guidão, selim, pneu,<br/>câmara, corrente, freio"] --> P
-    EM["Embalagem<br/>caixa de papelão,<br/>espuma de proteção"] --> P
-```
+## Próximas seções
 
-Itens **compartilhados entre modelos** (pneu, freio, corrente, guidão) mostram bem o risco de falta quando dois pedidos disputam o mesmo componente.
+Para a entrega final este README ainda vai receber:
 
-### 4.4 Recursos produtivos e processo
-
-```mermaid
-flowchart LR
-    R1["Corte de<br/>tubos"] --> R2["Solda"] --> R3["Pintura<br/>eletrostática"] --> R4["Montagem"]
-```
-
-- Gargalo provável: `[definir, ex.: pintura]`
-- Um recurso pode estar em manutenção e obrigar a reprogramar ordens.
-
-### 4.5 Problema atual e objetivo
-
-| Hoje | Com o sistema |
-|---|---|
-| Planilhas separadas de pedidos, estoque e produção | Informações integradas em um só lugar |
-| Falta de pneus ou freios descoberta em cima da hora | Faltas apontadas antes de emitir a ordem |
-| Reprogramação manual das ordens | Programação e sequenciamento no sistema |
-| Atrasos percebidos tarde | Controle de prazos com alerta de ordens atrasadas |
-
----
-
-## 5. Ferramentas e tecnologias
-
-```mermaid
-flowchart TB
-    subgraph DOCKER["Docker (contêineres)"]
-        FRONT["Frontend<br/>Vue 3 + Vite + Pinia"]
-        BACK["Backend<br/>PHP + Laravel"]
-        DB[("MySQL")]
-    end
-    JSON["7 arquivos JSON"] -->|"importação (Artisan)"| BACK
-    FRONT <-->|"Inertia ou API"| BACK
-    BACK <--> DB
-```
-
-| Categoria | Ferramenta | Função |
-|---|---|---|
-| Backend | PHP com Laravel | Regras de negócio, importação dos JSONs, cálculo de necessidades |
-| Frontend | Vue 3 (com Vite e Pinia) | Telas e estado da aplicação |
-| Banco de dados | MySQL | Persistência, inclusive das alterações de programação |
-| Contêineres | Docker | Ambiente igual em qualquer máquina |
-| IDE | VS Code | Desenvolvimento |
-| Versionamento | Git | Controle de versões |
-| Repositório | GitHub | Código, branches e pull requests |
-| Gestão do projeto | Jira (Kanban) | Backlog, quadro e histórico de trabalho |
-| Prototipação (Entrega 2) | Figma, ou ferramenta equivalente | Protótipos de telas |
-
-**Decisão pendente:** Inertia.js (mais simples, sem API separada) ou API + SPA (indicado se houver app mobile ou integrações). Registrar a escolha no documento.
-
----
-
-## 6. Seção "Uso de IA" (obrigatória)
-
-Preencher com três itens:
-
-| Item | O que informar |
-|---|---|
-| Ferramentas | Nome e modelo (ex.: Claude, com o modelo utilizado) |
-| Para que foram usadas | Ex.: definição de stack, sugestão de nomes, estrutura do cronograma e dos documentos |
-| Revisão e validação | Como o grupo conferiu o que foi gerado e o que precisou ser corrigido |
-
-Exemplo de correção a registrar: a IA tratou o projeto inicialmente como sistema de pedidos e de vendas, e o grupo corrigiu o enfoque para PCP ao comparar com a especificação.
-
----
-
-## 7. Visão geral das três entregas
-
-```mermaid
-flowchart LR
-    E1["10/11<br/>Estudo de caso"] --> E2["17/11<br/>Protótipos (3+ telas)"] --> E3["01/12<br/>Sistema final<br/>+ README + 7 JSONs + link do Jira"]
-```
-
-### Critérios de avaliação
-| Critério | Pontos |
-|---|---|
-| Organização e uso de ferramentas de gerenciamento | 2,0 |
-| Qualidade do protótipo e interface | 2,0 |
-| Funcionalidade do sistema | 3,0 |
-| Apresentação e entrega conforme os requisitos | 3,0 |
-| Extra: controle por linha de produção | 1,0 |
-
----
-
-## 8. Checklist da Entrega 1
-
-- [ ] Nome da empresa definido
-- [ ] Nome do sistema definido (diferente do da empresa)
-- [ ] Contexto escrito: perfil, produtos, componentes, recursos, problema e objetivo
-- [ ] Tecnologias e ferramentas descritas, com versões
-- [ ] Jira descrito (Kanban, colunas, WIP, definição de pronto) e quadro criado
-- [ ] Seção Uso de IA preenchida
-- [ ] Decisão Inertia ou API + SPA registrada
-- [ ] Apresentação ensaiada
+- pré-requisitos, com as versões usadas;
+- passo a passo para clonar, instalar, configurar as variáveis de ambiente e carregar os JSONs;
+- estrutura de pastas, com uma linha sobre cada pasta principal.
