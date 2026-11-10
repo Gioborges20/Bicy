@@ -6,7 +6,7 @@ Trabalho da disciplina de Análise e Projeto de Sistemas, curso de Ciência da C
 
 **Grupo:** Anna Luiza Schmitt, Érika Silveira Watte, Geórgia Gonçalves da Rosa, Giovana Borges, Natália Maria Keller e Vinícios Alex de Azeredo.
 
-Este documento é o estudo de caso da primeira entrega (10/11/2026). Ao longo do semestre ele vai ganhar as instruções de instalação, a estrutura de pastas e os arquivos JSON do sistema.
+Este documento começou como o estudo de caso da primeira entrega (10/11/2026) e vai crescendo junto com o projeto. Para rodar o sistema na sua máquina, vá direto para [Como rodar o projeto](#como-rodar-o-projeto).
 
 ---
 
@@ -82,20 +82,18 @@ Se sobrar tempo, vamos implementar o controle por linha de produção, que vale 
 
 ## Ferramentas e tecnologias
 
-| | |
-|---|---|
-| Backend | PHP com Laravel |
-| Frontend | Vue 3 |
-| Banco de dados | MySQL |
-| Contêineres | Docker |
-| IDE | VS Code |
-| Versionamento | Git |
-| Repositório | GitHub |
-| Gestão das entregas | Jira |
+| | | Versão |
+|---|---|---|
+| Backend | PHP com Laravel | PHP 8.4, Laravel 13 |
+| Frontend | Vue 3 com Vite, Vue Router e Pinia | Vue 3.5, Vite 8, Node 22 |
+| Banco de dados | MySQL | 8.4 |
+| Contêineres | Docker e Docker Compose | Docker Desktop atual |
+| IDE | VS Code | |
+| Versionamento | Git | |
+| Repositório | GitHub | |
+| Gestão das entregas | Jira | |
 
 O Laravel expõe uma API REST e o Vue 3 consome essa API como uma aplicação separada. Backend, frontend e MySQL rodam em contêineres Docker, para que o projeto suba igual na máquina de qualquer integrante e na do professor. A importação dos JSONs vai ser um comando Artisan.
-
-As versões exatas de cada ferramenta entram aqui quando o ambiente estiver montado.
 
 ## Como organizamos o trabalho
 
@@ -142,10 +140,202 @@ Projeto no Jira: <https://analiseprojsistemas.atlassian.net/jira/software/projec
 
 Critérios de avaliação: organização e uso das ferramentas de gestão (2,0), protótipo e interface (2,0), funcionalidade (3,0), apresentação e entrega conforme os requisitos (3,0) e controle por linha de produção como extra (1,0).
 
+## Como rodar o projeto
+
+Você só precisa instalar **Docker** e **Git**. PHP, Composer, Node e MySQL rodam dentro dos contêineres, então não é preciso instalar nenhum deles na sua máquina.
+
+Na primeira vez leva uns 30 minutos, quase tudo esperando download. Depois disso, subir o projeto leva poucos segundos.
+
+O passo a passo abaixo é para **Windows**, que é o que a maior parte do grupo usa. No Mac ou no Linux, pule o passo 1 e siga o resto igual.
+
+### Passo 1 · Instalar o WSL
+
+O WSL é um Linux que roda dentro do Windows. É nele que o Docker e o projeto vão rodar.
+
+1. Abra o menu Iniciar, procure por **PowerShell**, clique com o botão direito e escolha **Executar como administrador**.
+2. Rode:
+
+   ```powershell
+   wsl --install
+   ```
+
+3. Reinicie o computador quando terminar.
+4. Depois de reiniciar, uma janela do **Ubuntu** abre sozinha e pede um nome de usuário e uma senha. Pode ser qualquer um, só não esqueça a senha. Enquanto você digita a senha, nada aparece na tela. Isso é normal.
+
+Daqui para frente, **todos os comandos são rodados no terminal do Ubuntu**. Para abrir, procure por "Ubuntu" no menu Iniciar.
+
+> [!TIP]
+> Se você já tinha o WSL, confira se é a versão 2 com `wsl -l -v` no PowerShell. A coluna VERSION precisa mostrar `2`.
+
+### Passo 2 · Instalar o Docker Desktop
+
+1. Baixe em <https://www.docker.com/products/docker-desktop/> e instale.
+2. Na instalação, deixe marcada a opção **Use WSL 2 instead of Hyper-V**.
+3. Abra o Docker Desktop e aceite os termos. Criar conta é opcional, pode pular.
+4. Vá em **Settings** (engrenagem no canto superior) → **Resources** → **WSL Integration**, ligue a chave do **Ubuntu** e clique em **Apply & restart**.
+5. No terminal do Ubuntu, confira:
+
+   ```bash
+   docker compose version
+   ```
+
+   Se aparecer algo como `Docker Compose version v2...`, está pronto.
+
+> [!IMPORTANT]
+> O Docker Desktop precisa estar **aberto** sempre que você for rodar o projeto. Ele pode ficar minimizado na bandeja do Windows.
+
+### Passo 3 · Configurar o Git e o acesso ao GitHub
+
+O repositório é privado. Antes de tudo, peça no grupo para ser adicionado como colaborador e aceite o convite que chega no seu e-mail.
+
+No terminal do Ubuntu, diga ao Git quem você é (use o mesmo e-mail da sua conta do GitHub):
+
+```bash
+git config --global user.name "Seu Nome"
+```
+
+```bash
+git config --global user.email "seu-email@exemplo.com"
+```
+
+Crie uma chave SSH. Ela é o que deixa seu computador conversar com o GitHub sem pedir senha. Aperte **Enter** em todas as perguntas:
+
+```bash
+ssh-keygen -t ed25519 -C "seu-email@exemplo.com"
+```
+
+Mostre a chave pública e copie a linha inteira, que começa com `ssh-ed25519`:
+
+```bash
+cat ~/.ssh/id_ed25519.pub
+```
+
+No GitHub, vá em **Settings** → **SSH and GPG keys** → **New SSH key**, cole a chave e salve.
+
+Teste a conexão. Na primeira vez ele pergunta se você confia no GitHub, digite `yes`:
+
+```bash
+ssh -T git@github.com
+```
+
+A resposta deve ser `Hi seu-usuario! You've successfully authenticated...`.
+
+### Passo 4 · Baixar o projeto
+
+```bash
+mkdir -p ~/projetos && cd ~/projetos
+```
+
+```bash
+git clone git@github.com:Gioborges20/Giro.git
+```
+
+```bash
+cd Giro
+```
+
+> [!WARNING]
+> Deixe o projeto dentro do Linux (`~/projetos`), e não em uma pasta do Windows como `/mnt/c/Users/...`. Fora do Linux o projeto fica muito lento e dá erro de permissão.
+>
+> Para abrir no VS Code, rode `code .` dentro da pasta. Na primeira vez ele instala sozinho a extensão do WSL.
+
+### Passo 5 · Preparar o backend (só na primeira vez)
+
+Crie o arquivo de configuração do Laravel a partir do modelo:
+
+```bash
+cp backend/.env.example backend/.env
+```
+
+Instale as dependências do PHP. Na primeira vez o Docker também monta a imagem do backend, então demora alguns minutos:
+
+```bash
+docker compose run --rm backend composer install
+```
+
+Gere a chave da aplicação:
+
+```bash
+docker compose run --rm backend php artisan key:generate
+```
+
+### Passo 6 · Subir o projeto
+
+```bash
+docker compose up -d
+```
+
+Crie as tabelas no banco:
+
+```bash
+docker compose exec backend php artisan migrate
+```
+
+Confira se os três contêineres estão rodando:
+
+```bash
+docker compose ps
+```
+
+Devem aparecer `mysql`, `backend` e `frontend` com status **Up**.
+
+### Passo 7 · Abrir no navegador
+
+| Endereço | O que é |
+|---|---|
+| <http://localhost:5173> | **Bicyclo**, a tela do sistema (Vue) |
+| <http://localhost:8000> | API do backend (Laravel) |
+
+Na primeira vez, o frontend instala as dependências antes de abrir, o que leva 1 ou 2 minutos. Se a página não carregar de primeira, espere um pouco e atualize.
+
+Pronto, o projeto está rodando.
+
+### No dia a dia
+
+| Quero... | Comando |
+|---|---|
+| Subir o projeto | `docker compose up -d` |
+| Parar o projeto | `docker compose down` |
+| Ver os logs | `docker compose logs -f` (Ctrl + C para sair) |
+| Rodar um comando do Laravel | `docker compose exec backend php artisan ...` |
+| Atualizar depois de um `git pull` | `docker compose run --rm backend composer install` e depois `docker compose exec backend php artisan migrate` |
+
+> [!CAUTION]
+> `docker compose down -v` (com `-v`) **apaga o banco de dados**. Use só se quiser começar do zero.
+
+### Deu problema?
+
+**`The command 'docker' could not be found in this WSL 2 distro`**
+A integração com o WSL está desligada. Refaça o item 4 do [passo 2](#passo-2--instalar-o-docker-desktop) e confira se o Docker Desktop está aberto.
+
+**`Permission denied (publickey)` ao clonar**
+A chave SSH não foi cadastrada no GitHub, ou você ainda não aceitou o convite do repositório. Refaça o [passo 3](#passo-3--configurar-o-git-e-o-acesso-ao-github).
+
+**`port is already allocated` ao subir**
+Outro programa já está usando uma das portas. O mais comum é um MySQL ou XAMPP instalado no Windows usando a 3306. Feche esse programa, ou troque a porta do projeto:
+
+```bash
+cp .env.example .env
+```
+
+Abra o `.env` que acabou de ser criado na raiz e mude a porta que deu conflito (por exemplo, `DB_PORT=3307`). Depois rode `docker compose up -d` de novo.
+
+**`Permission denied` em `backend/storage` ou ao salvar arquivos**
+Seu usuário do Ubuntu tem um número diferente de 1000. Veja qual é com `id -u` e `id -g`, copie o modelo com `cp .env.example .env` e adicione no fim do `.env`:
+
+```
+UID=o-número-do-id-u
+GID=o-número-do-id-g
+```
+
+Depois rode `docker compose up -d` de novo.
+
+**A página em localhost:5173 não abre**
+O frontend ainda está instalando as dependências. Acompanhe com `docker compose logs -f frontend` e espere aparecer `Local: http://localhost:5173/`.
+
 ## Próximas seções
 
 Para a entrega final este README ainda vai receber:
 
-- pré-requisitos, com as versões usadas;
-- passo a passo para clonar, instalar, configurar as variáveis de ambiente e carregar os JSONs;
+- carga dos arquivos JSON no banco;
 - estrutura de pastas, com uma linha sobre cada pasta principal.
