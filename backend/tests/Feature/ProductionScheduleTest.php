@@ -14,7 +14,10 @@ class ProductionScheduleTest extends TestCase
     public function test_month_includes_open_orders_overlapping_either_boundary(): void
     {
         $this->seed(PlanningDemoSeeder::class);
-        [$first, $last, $completed, $outside, $after] = ProductionOrder::orderBy('position')->get()->all();
+        // Tira todas do mês; só as cinco abaixo recebem datas do cenário.
+        ProductionOrder::query()->update(['planned_start' => '2026-11-01', 'planned_end' => '2026-11-02']);
+        $completed = ProductionOrder::whereColumn('produced_quantity', '>=', 'planned_quantity')->firstOrFail();
+        [$first, $last, $outside, $after] = ProductionOrder::open()->orderBy('position')->get()->all();
         $first->update(['planned_start' => '2026-11-28', 'planned_end' => '2026-12-01']);
         $last->update(['planned_start' => '2026-12-31', 'planned_end' => '2027-01-02']);
         $completed->update(['planned_start' => '2026-12-01', 'planned_end' => '2026-12-01']);

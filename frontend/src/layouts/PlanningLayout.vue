@@ -1,16 +1,30 @@
 <script setup>
-import { onMounted } from 'vue'
+import { onMounted, ref, watchEffect } from 'vue'
 import { usePlanningStore } from '@/stores/planning'
 
 const store = usePlanningStore()
 const tabs = [
   ['/', 'Visão geral'],
   ['/pedidos', 'Pedidos'],
+  ['/produtos', 'Produtos'],
   ['/necessidades', 'Necessidades'],
   ['/ordens', 'Ordens'],
   ['/programacao', 'Programação'],
+  ['/linhas', 'Linhas'],
 ]
 onMounted(() => store.load())
+
+// sem escolha salva, segue o tema do sistema
+const dark = ref(
+  localStorage.theme
+    ? localStorage.theme === 'dark'
+    : matchMedia('(prefers-color-scheme: dark)').matches,
+)
+watchEffect(() => (document.documentElement.dataset.theme = dark.value ? 'dark' : 'light'))
+function toggleTheme() {
+  dark.value = !dark.value
+  localStorage.theme = dark.value ? 'dark' : 'light'
+}
 </script>
 
 <template>
@@ -40,6 +54,9 @@ onMounted(() => store.load())
       <nav aria-label="Navegação principal">
         <RouterLink v-for="[path, label] in tabs" :key="path" :to="path">{{ label }}</RouterLink>
       </nav>
+      <button type="button" class="theme-toggle" :aria-pressed="dark" @click="toggleTheme">
+        Modo escuro
+      </button>
     </div>
   </header>
   <main id="conteudo" class="page">

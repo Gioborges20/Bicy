@@ -10,6 +10,7 @@ class UpdateProductionSequenceRequest extends FormRequest
     {
         return [
             'date' => ['sometimes', 'required', 'date_format:Y-m-d'],
+            'production_line_id' => ['sometimes', 'required', 'integer', 'exists:production_lines,id'],
             'previous_order_ids' => ['present', 'array', 'list'],
             'previous_order_ids.*' => ['required', 'integer', 'min:1'],
             'order_ids' => ['present', 'array', 'list'],

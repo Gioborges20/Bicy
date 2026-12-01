@@ -15,19 +15,18 @@ class CustomerOrderResource extends JsonResource
             'customer' => $this->customer,
             'quantity' => $this->quantity,
             'remaining_quantity' => $this->remainingQuantity(),
+            'unplanned_quantity' => $this->resource->unplanned_quantity,
+            'availability' => $this->resource->availability,
+            'ordered_at' => $this->ordered_at,
             'due_date' => $this->due_date,
-            'production_order_id' => $this->productionOrder?->id,
-            'product' => [
-                'id' => $this->product->id,
-                'code' => $this->product->code,
-                'name' => $this->product->name,
-                'materials' => $this->product->materials->map(fn ($material) => [
-                    'id' => $material->id,
-                    'code' => $material->code,
-                    'name' => $material->name,
-                    'quantity_per_unit' => $material->pivot->quantity_per_unit,
-                ])->all(),
-            ],
+            'priority' => $this->priority,
+            'status' => $this->resource->status,
+            'open' => $this->isOpen(),
+            'production_orders' => $this->productionOrders
+                ->where('status', '!=', 'cancelada')
+                ->map->only(['id', 'code'])
+                ->values()->all(),
+            'product' => $this->product->only(['id', 'code', 'name', 'min_lot']),
         ];
     }
 }

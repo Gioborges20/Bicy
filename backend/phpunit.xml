@@ -18,6 +18,11 @@
         </include>
     </source>
     <php>
+        <!-- O contêiner define DB_* como variável de ambiente, que o Laravel lê de $_SERVER antes do <env>.
+             Sem estas linhas os testes apagam o banco MySQL de desenvolvimento. -->
+        <server name="DB_CONNECTION" value="sqlite"/>
+        <server name="DB_DATABASE" value=":memory:"/>
+        <server name="DB_URL" value=""/>
         <env name="APP_ENV" value="testing"/>
         <env name="APP_KEY" value="base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=" force="true"/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>

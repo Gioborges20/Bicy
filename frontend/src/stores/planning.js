@@ -4,9 +4,11 @@ import { getPlanning, saveOrder, saveSequence } from '@/services/planning'
 export const usePlanningStore = defineStore('planning', {
   state: () => ({ data: null, loading: false, error: '', saving: false }),
   getters: {
-    openOrders: ({ data }) =>
-      data?.production_orders.filter((order) => order.remaining_quantity > 0) ?? [],
+    openOrders: ({ data }) => data?.production_orders.filter((order) => order.open) ?? [],
     shortages: ({ data }) => data?.materials.filter((material) => material.shortage > 0) ?? [],
+    belowMinimum: ({ data }) => data?.materials.filter((material) => material.below_minimum) ?? [],
+    materialAlerts: ({ data }) =>
+      data?.materials.filter((material) => material.shortage > 0 || material.below_minimum) ?? [],
   },
   actions: {
     async load() {
@@ -35,8 +37,8 @@ export const usePlanningStore = defineStore('planning', {
     saveOrder(id, values) {
       return this.change(() => saveOrder(id, values))
     },
-    reorder(previous, next, date) {
-      return this.change(() => saveSequence(previous, next, date))
+    reorder(previous, next, date, lineId) {
+      return this.change(() => saveSequence(previous, next, date, lineId))
     },
   },
 })

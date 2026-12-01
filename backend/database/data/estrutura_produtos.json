@@ -1,0 +1,64 @@
+[
+  {
+    "produto": "P001",
+    "componentes": [
+      {"material": "M001", "quantidade": 8, "perda_percentual": 5},
+      {"material": "M002", "quantidade": 150, "perda_percentual": 10},
+      {"material": "M003", "quantidade": 1, "perda_percentual": null},
+      {"material": "M004", "quantidade": 1, "perda_percentual": null},
+      {"material": "M005", "quantidade": 2, "perda_percentual": null},
+      {"material": "M008", "quantidade": 2, "perda_percentual": null},
+      {"material": "M011", "quantidade": 1, "perda_percentual": null},
+      {"material": "M012", "quantidade": 2, "perda_percentual": null},
+      {"material": "M013", "quantidade": 2, "perda_percentual": null},
+      {"material": "M016", "quantidade": 2, "perda_percentual": null},
+      {"material": "M017", "quantidade": 1, "perda_percentual": null},
+      {"material": "M018", "quantidade": 1, "perda_percentual": null}
+    ]
+  },
+  {
+    "produto": "P002",
+    "componentes": [
+      {"material": "M001", "quantidade": 7, "perda_percentual": 5},
+      {"material": "M002", "quantidade": 180, "perda_percentual": 10},
+      {"material": "M003", "quantidade": 1, "perda_percentual": null},
+      {"material": "M004", "quantidade": 1, "perda_percentual": null},
+      {"material": "M006", "quantidade": 2, "perda_percentual": null},
+      {"material": "M009", "quantidade": 2, "perda_percentual": null},
+      {"material": "M011", "quantidade": 1, "perda_percentual": null},
+      {"material": "M012", "quantidade": 2, "perda_percentual": null},
+      {"material": "M014", "quantidade": 2, "perda_percentual": null},
+      {"material": "M016", "quantidade": 2, "perda_percentual": null},
+      {"material": "M017", "quantidade": 1, "perda_percentual": null},
+      {"material": "M018", "quantidade": 2, "perda_percentual": null}
+    ]
+  },
+  {
+    "produto": "P003",
+    "componentes": [
+      {"material": "M001", "quantidade": 4, "perda_percentual": 5},
+      {"material": "M002", "quantidade": 100, "perda_percentual": 10},
+      {"material": "M003", "quantidade": 1, "perda_percentual": null},
+      {"material": "M004", "quantidade": 1, "perda_percentual": null},
+      {"material": "M007", "quantidade": 2, "perda_percentual": null},
+      {"material": "M010", "quantidade": 2, "perda_percentual": null},
+      {"material": "M011", "quantidade": 1, "perda_percentual": null},
+      {"material": "M012", "quantidade": 2, "perda_percentual": null},
+      {"material": "M015", "quantidade": 2, "perda_percentual": null},
+      {"material": "M016", "quantidade": 2, "perda_percentual": null},
+      {"material": "M017", "quantidade": 1, "perda_percentual": null},
+      {"material": "M018", "quantidade": 1, "perda_percentual": null}
+    ]
+  },
+  {
+    "produto": "P004",
+    "componentes": [
+      {"material": "M006", "quantidade": 2, "perda_percentual": null},
+      {"material": "M009", "quantidade": 2, "perda_percentual": null},
+      {"material": "M014", "quantidade": 2, "perda_percentual": null},
+      {"material": "M016", "quantidade": 2, "perda_percentual": null},
+      {"material": "M018", "quantidade": 1, "perda_percentual": null},
+      {"material": "M019", "quantidade": 1, "perda_percentual": null}
+    ]
+  }
+]

@@ -8,17 +8,27 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class ProductionOrder extends Model
 {
-    protected $fillable = ['customer_order_id', 'production_resource_id', 'planned_quantity', 'produced_quantity', 'planned_start', 'planned_end', 'position', 'version'];
+    /** Situações em que a ordem não recebe mais alterações. */
+    public const CLOSED = ['concluida', 'cancelada'];
+
+    protected $fillable = ['code', 'product_id', 'customer_order_id', 'steps', 'priority', 'planned_quantity', 'produced_quantity', 'issued_at', 'planned_start', 'planned_end', 'completed_at', 'status', 'notes', 'position', 'version'];
 
     protected function casts(): array
     {
         return [
             'planned_quantity' => 'integer',
             'produced_quantity' => 'integer',
-            'production_resource_id' => 'integer',
+            'product_id' => 'integer',
+            'customer_order_id' => 'integer',
+            'steps' => 'array',
             'position' => 'integer',
             'version' => 'integer',
         ];
+    }
+
+    public function product(): BelongsTo
+    {
+        return $this->belongsTo(Product::class);
     }
 
     public function customerOrder(): BelongsTo
@@ -26,14 +36,9 @@ class ProductionOrder extends Model
         return $this->belongsTo(CustomerOrder::class);
     }
 
-    public function resource(): BelongsTo
-    {
-        return $this->belongsTo(ProductionResource::class, 'production_resource_id');
-    }
-
     public function scopeOpen(Builder $query): Builder
     {
-        return $query->whereColumn('produced_quantity', '<', 'planned_quantity');
+        return $query->whereNotIn('status', self::CLOSED);
     }
 
     public function scopeScheduledBetween(Builder $query, string $start, string $end): Builder
@@ -41,21 +46,54 @@ class ProductionOrder extends Model
         return $query->where('planned_start', '<=', $end)->where('planned_end', '>=', $start);
     }
 
-    public function code(): string
+    public function isOpen(): bool
     {
-        return 'OP-'.($this->id + 202);
+        return ! in_array($this->status, self::CLOSED, true);
     }
 
-    public function status(string $today): string
+    public function remainingQuantity(): int
     {
-        if ($this->produced_quantity >= $this->planned_quantity) {
-            return 'Concluída';
-        }
+        return max(0, $this->planned_quantity - $this->produced_quantity);
+    }
 
-        if ($this->customerOrder->due_date < $today || $this->planned_end < $today) {
+    /** Ordem aberta com término previsto depois da entrega do pedido. */
+    public function isForecastLate(): bool
+    {
+        $due = $this->customerOrder?->due_date;
+
+        return $this->isOpen() && $due !== null && $this->planned_end > $due;
+    }
+
+    /** Etapas de uma nova ordem, copiadas do roteiro do produto. */
+    public static function stepsFromRoute(Product $product): array
+    {
+        return $product->routeSteps->map(fn (ProductRouteStep $step) => [
+            'sequence' => $step->sequence,
+            'resource_id' => $step->production_resource_id,
+            'unit_time_min' => $step->unit_time_min,
+        ])->all();
+    }
+
+    public static function nextCode(): string
+    {
+        return sprintf('OP-%04d', (int) substr((string) static::max('code'), 3) + 1);
+    }
+
+    /** Situação exibida: a gravada, ou "Atrasada" quando uma ordem aberta passou do prazo. */
+    public function displayStatus(string $today): string
+    {
+        $due = $this->customerOrder?->due_date;
+
+        if ($this->isOpen() && ($this->planned_end < $today || ($due !== null && $due < $today))) {
             return 'Atrasada';
         }
 
-        return $this->produced_quantity > 0 ? 'Em andamento' : 'Planejada';
+        return [
+            'planejada' => 'Planejada',
+            'liberada' => 'Liberada',
+            'em_producao' => 'Em andamento',
+            'concluida' => 'Concluída',
+            'cancelada' => 'Cancelada',
+        ][$this->status];
     }
 }

@@ -1,0 +1,21 @@
+[
+  {"codigo": "M001", "descricao": "Tubo de alumínio", "tipo": "materia_prima", "unidade_medida": "M", "prazo_reposicao_dias": 15},
+  {"codigo": "M002", "descricao": "Tinta em pó", "tipo": "materia_prima", "unidade_medida": "G", "prazo_reposicao_dias": 10},
+  {"codigo": "M003", "descricao": "Guidão", "tipo": "componente", "unidade_medida": "UN", "prazo_reposicao_dias": 12},
+  {"codigo": "M004", "descricao": "Selim", "tipo": "componente", "unidade_medida": "UN", "prazo_reposicao_dias": 12},
+  {"codigo": "M005", "descricao": "Pneu aro 700", "tipo": "componente", "unidade_medida": "UN", "prazo_reposicao_dias": 20},
+  {"codigo": "M006", "descricao": "Pneu aro 29", "tipo": "componente", "unidade_medida": "UN", "prazo_reposicao_dias": 20},
+  {"codigo": "M007", "descricao": "Pneu aro 16", "tipo": "componente", "unidade_medida": "UN", "prazo_reposicao_dias": 20},
+  {"codigo": "M008", "descricao": "Câmara de ar aro 700", "tipo": "componente", "unidade_medida": "UN", "prazo_reposicao_dias": 10},
+  {"codigo": "M009", "descricao": "Câmara de ar aro 29", "tipo": "componente", "unidade_medida": "UN", "prazo_reposicao_dias": 10},
+  {"codigo": "M010", "descricao": "Câmara de ar aro 16", "tipo": "componente", "unidade_medida": "UN", "prazo_reposicao_dias": 10},
+  {"codigo": "M011", "descricao": "Corrente", "tipo": "componente", "unidade_medida": "UN", "prazo_reposicao_dias": 15},
+  {"codigo": "M012", "descricao": "Freio (unidade)", "tipo": "componente", "unidade_medida": "UN", "prazo_reposicao_dias": 25},
+  {"codigo": "M013", "descricao": "Aro 700", "tipo": "componente", "unidade_medida": "UN", "prazo_reposicao_dias": 30},
+  {"codigo": "M014", "descricao": "Aro 29", "tipo": "componente", "unidade_medida": "UN", "prazo_reposicao_dias": 30},
+  {"codigo": "M015", "descricao": "Aro 16", "tipo": "componente", "unidade_medida": "UN", "prazo_reposicao_dias": 30},
+  {"codigo": "M016", "descricao": "Cubo de roda", "tipo": "componente", "unidade_medida": "UN", "prazo_reposicao_dias": null},
+  {"codigo": "M017", "descricao": "Caixa de papelão para bicicleta", "tipo": "embalagem", "unidade_medida": "UN", "prazo_reposicao_dias": 7},
+  {"codigo": "M018", "descricao": "Espuma de proteção", "tipo": "embalagem", "unidade_medida": "M2", "prazo_reposicao_dias": 7},
+  {"codigo": "M019", "descricao": "Caixa de papelão para kit de rodas", "tipo": "embalagem", "unidade_medida": "UN", "prazo_reposicao_dias": null}
+]
