@@ -146,7 +146,7 @@ O layout dos JSONs não prevê linhas. Por isso elas ficam em um arquivo à part
 | Repositório | GitHub | |
 | Gestão das entregas | Jira | |
 
-O Laravel expõe uma API REST e o Vue 3 consome essa API como uma aplicação separada. Backend, frontend e MySQL rodam em contêineres Docker, para que o projeto suba igual na máquina de qualquer integrante e na do professor. A carga inicial é feita pelo seeder Artisan `PlanningDemoSeeder`, que lê os arquivos de `backend/database/data/`.
+O Laravel expõe uma API REST e o Vue 3 consome essa API como uma aplicação separada. Backend, frontend e MySQL rodam em contêineres Docker, para que o projeto suba igual na máquina de qualquer integrante e na do professor. A carga inicial é feita pelo comando `php artisan db:seed`, que executa o seeder `PlanningDemoSeeder` e lê os arquivos de `backend/database/data/`.
 
 ## Como organizamos o trabalho
 
@@ -228,7 +228,7 @@ docker compose run --rm --no-deps backend composer install
 docker compose run --rm --no-deps backend php artisan key:generate
 docker compose up -d
 docker compose exec backend php artisan migrate
-docker compose exec backend php artisan db:seed --class=PlanningDemoSeeder
+docker compose exec backend php artisan db:seed
 ```
 
 Gere a chave apenas na primeira configuração de um novo `.env`. A última linha carrega os dados dos arquivos JSON; sem ela, o sistema abre vazio. O arquivo `.env` da raiz só é necessário para personalizar portas ou credenciais do Compose.
@@ -370,7 +370,7 @@ Devem aparecer `mysql`, `backend` e `frontend` com status **Up**.
 ### Passo 7 · Carregar os dados dos JSONs
 
 ```bash
-docker compose exec backend php artisan db:seed --class=PlanningDemoSeeder
+docker compose exec backend php artisan db:seed
 ```
 
 A carga lê os sete JSONs do layout e o `linhas_producao.json`, em `backend/database/data/`, com datas fixas (estoque na posição de 01/12/2026). Pode ser executada de novo sem perder alterações: registros já cadastrados não são atualizados, mesmo que um JSON mude. A única exceção é o produto que ainda está sem linha, que recebe a linha do arquivo.
@@ -379,7 +379,7 @@ Para recarregar do zero (**apaga os dados do banco**):
 
 ```bash
 docker compose exec backend php artisan migrate:fresh
-docker compose exec backend php artisan db:seed --class=PlanningDemoSeeder
+docker compose exec backend php artisan db:seed
 ```
 
 ### Passo 8 · Abrir no navegador
@@ -415,7 +415,7 @@ Copy-Item .env.example .env
 composer install
 php artisan key:generate
 php artisan migrate
-php artisan db:seed --class=PlanningDemoSeeder
+php artisan db:seed
 php artisan serve
 ```
 
@@ -457,7 +457,7 @@ Abra `http://localhost:5173`. O Vite encaminha `/api` para `http://127.0.0.1:800
 | Ver os logs | `docker compose logs -f` (Ctrl + C para sair) |
 | Rodar um comando do Laravel | `docker compose exec backend php artisan ...` |
 | Atualizar depois de um `git pull` | `docker compose run --rm --no-deps backend composer install` depois `docker compose up -d` e `docker compose exec backend php artisan migrate` |
-| Ativar as linhas em um banco já carregado | Depois da atualização acima, `docker compose exec backend php artisan db:seed --class=PlanningDemoSeeder` |
+| Ativar as linhas em um banco já carregado | Depois da atualização acima, `docker compose exec backend php artisan db:seed` |
 
 > [!CAUTION]
 > `docker compose down -v` (com `-v`) **apaga o banco de dados**. Use só se quiser começar do zero.
