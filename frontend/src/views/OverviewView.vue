@@ -7,7 +7,9 @@ import { formatDate } from '@/components/format'
 
 const store = usePlanningStore()
 const deadlines = computed(() =>
-  [...store.openOrders].sort((a, b) => a.due_date.localeCompare(b.due_date)),
+  [...store.openOrders].sort((a, b) =>
+    (a.due_date ?? a.planned_end).localeCompare(b.due_date ?? b.planned_end),
+  ),
 )
 </script>
 

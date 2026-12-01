@@ -1,0 +1,11 @@
+[
+  {"numero": "PED-0001", "cliente": "Pedal Sul", "produto": "P001", "quantidade": 20, "data_pedido": "2026-10-19", "data_entrega": "2026-11-13", "prioridade": "normal", "status": "atendido"},
+  {"numero": "PED-0002", "cliente": "Ciclo Vale", "produto": "P003", "quantidade": 30, "data_pedido": "2026-10-26", "data_entrega": "2026-11-20", "prioridade": "normal", "status": "atendido"},
+  {"numero": "PED-0003", "cliente": "Bike Center Lajeado", "produto": "P002", "quantidade": 25, "data_pedido": "2026-11-03", "data_entrega": "2026-12-02", "prioridade": "alta", "status": "em_producao"},
+  {"numero": "PED-0004", "cliente": "Rota Urbana", "produto": "P001", "quantidade": 15, "data_pedido": "2026-11-09", "data_entrega": "2026-12-11", "prioridade": "normal", "status": "em_producao"},
+  {"numero": "PED-0005", "cliente": "Pedal da Serra", "produto": "P003", "quantidade": 10, "data_pedido": "2026-11-24", "data_entrega": "2026-12-18", "prioridade": "normal", "status": "pendente"},
+  {"numero": "PED-0006", "cliente": "Roda Livre Distribuidora", "produto": "P002", "quantidade": 60, "data_pedido": "2026-11-25", "data_entrega": "2026-12-15", "prioridade": "alta", "status": "pendente"},
+  {"numero": "PED-0007", "cliente": "Ciclo Vale", "produto": "P004", "quantidade": 20, "data_pedido": "2026-11-26", "data_entrega": "2026-12-16", "prioridade": "baixa", "status": "pendente"},
+  {"numero": "PED-0008", "cliente": "Pedal Sul", "produto": "P001", "quantidade": 12, "data_pedido": "2026-11-10", "data_entrega": "2026-11-30", "prioridade": "baixa", "status": "cancelado"},
+  {"numero": "PED-0009", "cliente": "Bicicletaria do Porto", "produto": "P001", "quantidade": 10, "data_pedido": "2026-11-27", "data_entrega": "2026-12-14", "prioridade": "normal", "status": "pendente"}
+]

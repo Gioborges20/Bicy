@@ -1,0 +1,7 @@
+[
+  {"codigo": "R01", "descricao": "Corte dos tubos", "tipo": "maquina", "capacidade_horas_dia": 16, "status": "disponivel"},
+  {"codigo": "R02", "descricao": "Solda do quadro", "tipo": "posto_manual", "capacidade_horas_dia": 16, "status": "disponivel"},
+  {"codigo": "R03", "descricao": "Pintura eletrostática e estufa de cura", "tipo": "maquina", "capacidade_horas_dia": 8, "status": "disponivel"},
+  {"codigo": "R04", "descricao": "Montagem e embalagem", "tipo": "equipe", "capacidade_horas_dia": 16, "status": "disponivel"},
+  {"codigo": "R05", "descricao": "Bancada de montagem de rodas", "tipo": "maquina", "capacidade_horas_dia": 8, "status": "manutencao"}
+]

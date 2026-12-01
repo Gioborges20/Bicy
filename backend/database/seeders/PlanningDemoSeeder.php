@@ -10,82 +10,110 @@ use App\Models\ProductionResource;
 use App\Services\ProductionPlanning;
 use Illuminate\Database\Seeder;
 
+/**
+ * Carga inicial a partir de database/data/*.json.
+ * Registros já existentes (pelo código) não são alterados, para preservar a programação feita no sistema.
+ */
 class PlanningDemoSeeder extends Seeder
 {
     public function run(ProductionPlanning $planning): void
     {
         $planning->change(function () {
-            $today = now('America/Sao_Paulo')->startOfDay();
-            $date = fn (int $offset) => $today->copy()->addDays($offset)->toDateString();
-
+            $stock = array_column($this->read('estoque'), null, 'material');
             $materials = [];
-            foreach ([
-                'SEL' => ['Selim', 18],
-                'COR' => ['Corrente', 120],
-                'P29' => ['Pneu aro 29', 30],
-                'P16' => ['Pneu aro 16', 100],
-                'P26' => ['Pneu aro 26', 70],
-                'P700' => ['Pneu 700', 10],
-            ] as $code => [$name, $stock]) {
-                $materials[$code] = Material::firstOrCreate(['code' => $code], [
-                    'name' => $name, 'stock_quantity' => $stock,
+            foreach ($this->read('materiais') as $row) {
+                $position = $stock[$row['codigo']];
+                $materials[$row['codigo']] = Material::firstOrCreate(['code' => $row['codigo']], [
+                    'name' => $row['descricao'],
+                    'type' => $row['tipo'],
+                    'unit' => $row['unidade_medida'],
+                    'lead_time_days' => $row['prazo_reposicao_dias'],
+                    'stock_quantity' => $position['quantidade_disponivel'],
+                    'reserved_quantity' => $position['quantidade_reservada'],
+                    'minimum_stock' => $position['estoque_minimo'],
+                    'stock_updated_at' => $position['data_atualizacao'],
                 ]);
             }
 
-            $products = [];
-            foreach ([
-                'MTB29' => ['Bike MTB Aro 29', 'P29'],
-                'INF16' => ['Bike Infantil Aro 16', 'P16'],
-                'URB26' => ['Bike Urbana Aro 26', 'P26'],
-                'SPD700' => ['Bike Speed 700', 'P700'],
-            ] as $code => [$name, $tire]) {
-                $product = Product::firstOrCreate(['code' => $code], ['name' => $name]);
-                $products[$code] = $product;
+            $resources = [];
+            foreach ($this->read('recursos') as $row) {
+                $resources[$row['codigo']] = ProductionResource::firstOrCreate(['code' => $row['codigo']], [
+                    'name' => $row['descricao'],
+                    'type' => $row['tipo'],
+                    'hours_per_day' => $row['capacidade_horas_dia'],
+                    'status' => $row['status'],
+                ]);
+            }
 
-                if ($product->wasRecentlyCreated) {
-                    $product->materials()->attach([
-                        $materials['SEL']->id => ['quantity_per_unit' => 1],
-                        $materials['COR']->id => ['quantity_per_unit' => 1],
-                        $materials[$tire]->id => ['quantity_per_unit' => 2],
+            $structures = array_column($this->read('estrutura_produtos'), 'componentes', 'produto');
+            $products = $routes = [];
+            foreach ($this->read('produtos') as $row) {
+                $code = $row['codigo'];
+                $routes[$code] = $row['roteiro'];
+                $products[$code] = Product::firstOrCreate(['code' => $code], [
+                    'name' => $row['descricao'],
+                    'unit' => $row['unidade_medida'],
+                    'min_lot' => $row['lote_minimo'],
+                    'active' => $row['ativo'],
+                ]);
+
+                if (! $products[$code]->wasRecentlyCreated) {
+                    continue;
+                }
+
+                foreach ($structures[$code] as $component) {
+                    $products[$code]->materials()->attach($materials[$component['material']]->id, [
+                        'quantity_per_unit' => $component['quantidade'],
+                        'loss_percent' => $component['perda_percentual'] ?? null,
+                    ]);
+                }
+
+                foreach ($row['roteiro'] as $step) {
+                    $products[$code]->routeSteps()->create([
+                        'sequence' => $step['sequencia'],
+                        'production_resource_id' => $resources[$step['recurso']]->id,
+                        'unit_time_min' => $step['tempo_unitario_min'],
                     ]);
                 }
             }
 
-            $resources = [];
-            foreach (['LA' => 'Linha A', 'LB' => 'Linha B', 'M1' => 'Montagem 1', 'M2' => 'Montagem 2'] as $code => $name) {
-                $resources[$code] = ProductionResource::firstOrCreate(['code' => $code], ['name' => $name]);
+            $requests = [];
+            foreach ($this->read('pedidos') as $row) {
+                $requests[$row['numero']] = CustomerOrder::firstOrCreate(['code' => $row['numero']], [
+                    'customer' => $row['cliente'],
+                    'product_id' => $products[$row['produto']]->id,
+                    'quantity' => $row['quantidade'],
+                    'ordered_at' => $row['data_pedido'],
+                    'due_date' => $row['data_entrega'],
+                    'priority' => $row['prioridade'],
+                    'status' => $row['status'],
+                ]);
             }
 
-            foreach ([
-                ['PC-301', 'Pedal Sul', 'MTB29', 14, 5, null],
-                ['PC-302', 'Ciclo Vale', 'INF16', 12, 7, ['LA', 1, 4, 0]],
-                ['PC-303', 'Bike Center', 'URB26', 15, 8, ['LB', -2, 5, 6]],
-                ['PC-304', 'Rota Urbana', 'MTB29', 8, -2, ['M1', -6, -1, 8]],
-                ['PC-305', 'Pedal Serra', 'SPD700', 9, -1, ['M2', -4, 2, 2]],
-                ['PC-306', 'Ciclo Vale', 'MTB29', 10, 4, ['M1', 1, 7, 0]],
-            ] as [$code, $customer, $product, $quantity, $due, $plan]) {
-                $order = CustomerOrder::firstOrCreate(['code' => $code], [
-                    'customer' => $customer,
-                    'product_id' => $products[$product]->id,
-                    'quantity' => $quantity,
-                    'due_date' => $date($due),
-                ]);
-
-                if ($plan === null || ! $order->wasRecentlyCreated) {
-                    continue;
-                }
-
-                [$resource, $start, $end, $produced] = $plan;
-                $order->productionOrder()->create([
-                    'production_resource_id' => $resources[$resource]->id,
-                    'planned_quantity' => $quantity,
-                    'produced_quantity' => $produced,
-                    'planned_start' => $date($start),
-                    'planned_end' => $date($end),
-                    'position' => (int) ProductionOrder::max('position') + 1,
+            foreach ($this->read('ordens_producao') as $row) {
+                ProductionOrder::firstOrCreate(['code' => $row['numero']], [
+                    'product_id' => $products[$row['produto']]->id,
+                    'customer_order_id' => $row['pedido'] === null ? null : $requests[$row['pedido']]->id,
+                    // O layout não define recurso na ordem; o principal é a primeira etapa do roteiro.
+                    'production_resource_id' => $resources[$routes[$row['produto']][0]['recurso']]->id,
+                    'priority' => $row['prioridade'],
+                    'planned_quantity' => $row['quantidade_planejada'],
+                    'produced_quantity' => $row['quantidade_produzida'],
+                    'issued_at' => $row['data_emissao'],
+                    'planned_start' => $row['data_inicio_prevista'],
+                    'planned_end' => $row['data_fim_prevista'],
+                    'completed_at' => $row['data_conclusao'],
+                    'status' => $row['status'],
+                    'notes' => $row['observacao'],
+                    'position' => $row['sequencia_programacao'],
                     'version' => 1,
                 ]);
             }
         });
+    }
+
+    private function read(string $name): array
+    {
+        return json_decode(file_get_contents(database_path("data/$name.json")), true, flags: JSON_THROW_ON_ERROR);
     }
 }

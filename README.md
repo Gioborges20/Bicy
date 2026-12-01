@@ -93,7 +93,7 @@ Se sobrar tempo, vamos implementar o controle por linha de produção, que vale 
 | Repositório | GitHub | |
 | Gestão das entregas | Jira | |
 
-O Laravel expõe uma API REST e o Vue 3 consome essa API como uma aplicação separada. Backend, frontend e MySQL rodam em contêineres Docker, para que o projeto suba igual na máquina de qualquer integrante e na do professor. A versão atual usa o seeder Artisan `PlanningDemoSeeder` para popular o banco com exemplos.
+O Laravel expõe uma API REST e o Vue 3 consome essa API como uma aplicação separada. Backend, frontend e MySQL rodam em contêineres Docker, para que o projeto suba igual na máquina de qualquer integrante e na do professor. A carga inicial é feita pelo seeder Artisan `PlanningDemoSeeder`, que lê os arquivos de `backend/database/data/`.
 
 ## Como organizamos o trabalho
 
@@ -161,7 +161,7 @@ docker compose exec backend php artisan migrate
 docker compose exec backend php artisan db:seed --class=PlanningDemoSeeder
 ```
 
-Gere a chave apenas na primeira configuração de um novo `.env`. A última linha é opcional e carrega pedidos e ordens de exemplo. Para um banco vazio, pare após a migração. O arquivo `.env` da raiz só é necessário para personalizar portas ou credenciais do Compose.
+Gere a chave apenas na primeira configuração de um novo `.env`. A última linha é opcional e carrega os dados dos arquivos JSON. Para um banco vazio, pare após a migração. O arquivo `.env` da raiz só é necessário para personalizar portas ou credenciais do Compose.
 
 Abra <http://localhost:5173> e confira a tela **Programação**. Se a data de hoje estiver vazia, selecione no calendário um dia com ordens. Para verificar o backend, abra <http://localhost:8000/up> e <http://localhost:8000/api/planning>. Para uma cópia que você já tem, use `git switch main` e `git pull --ff-only`, e siga a linha de atualização em [No dia a dia](#no-dia-a-dia).
 
@@ -306,7 +306,9 @@ O backend usa PHP 8.4 com Laravel 13. Para carregar os exemplos depois de migrar
 docker compose exec backend php artisan db:seed --class=PlanningDemoSeeder
 ```
 
-A carga usa datas relativas ao primeiro cadastro dos pedidos de demonstração e preserva as alterações em execuções seguintes. Para usar o banco sem exemplos, execute apenas a migração. A API pode ser consultada em `http://localhost:8000/api/planning` e a disponibilidade do Laravel em `http://localhost:8000/up`.
+A carga lê os sete JSONs de `backend/database/data/`, com datas fixas (estoque na posição de 01/12/2026), e preserva as alterações em execuções seguintes. Registros já cadastrados não são atualizados quando um JSON muda; para recarregar do zero, use `php artisan migrate:fresh` e rode o seeder de novo (**apaga os dados do banco**). Para usar o banco sem os dados, execute apenas a migração. A API pode ser consultada em `http://localhost:8000/api/planning` e a disponibilidade do Laravel em `http://localhost:8000/up`.
+
+Todos os registros e campos dos JSONs são importados, inclusive o roteiro dos produtos. Como o layout não define um recurso por ordem, cada ordem carregada recebe como recurso principal a primeira etapa do roteiro. Quem já tinha o banco com os exemplos antigos deve recriá-lo com `migrate:fresh` antes da carga, para não misturar os dados.
 
 Para rodar somente o Laravel fora do Docker, use os comandos abaixo no PowerShell. Execute a cópia somente se ainda não tiver um `.env`. Configure `DB_HOST=127.0.0.1` e as credenciais do seu MySQL no arquivo antes de migrar.
 

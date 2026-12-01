@@ -18,13 +18,13 @@ class MaterialRequirements
 
             foreach ($order->product->materials as $material) {
                 $demand[$material->id] = ($demand[$material->id] ?? 0)
-                    + $remaining * $material->pivot->quantity_per_unit;
+                    + $remaining * (float) $material->pivot->quantity_per_unit;
             }
         }
 
         return $materials->map(function (Material $material) use ($demand) {
-            $required = $demand[$material->id] ?? 0;
-            $shortage = max(0, $required - $material->stock_quantity);
+            $required = round($demand[$material->id] ?? 0, 3);
+            $shortage = max(0, round($required - $material->stock_quantity, 3));
 
             return [
                 'id' => $material->id,

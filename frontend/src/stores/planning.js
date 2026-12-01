@@ -4,8 +4,7 @@ import { getPlanning, saveOrder, saveSequence } from '@/services/planning'
 export const usePlanningStore = defineStore('planning', {
   state: () => ({ data: null, loading: false, error: '', saving: false }),
   getters: {
-    openOrders: ({ data }) =>
-      data?.production_orders.filter((order) => order.remaining_quantity > 0) ?? [],
+    openOrders: ({ data }) => data?.production_orders.filter((order) => order.open) ?? [],
     shortages: ({ data }) => data?.materials.filter((material) => material.shortage > 0) ?? [],
   },
   actions: {

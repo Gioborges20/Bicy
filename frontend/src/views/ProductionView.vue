@@ -12,7 +12,7 @@ const route = useRoute()
 const router = useRouter()
 const status = ref('')
 const form = ref(null)
-const statuses = ['Planejada', 'Em andamento', 'Concluída', 'Atrasada']
+const statuses = ['Planejada', 'Liberada', 'Em andamento', 'Atrasada', 'Concluída', 'Cancelada']
 const orders = computed(() =>
   store.data.production_orders.filter((order) => !status.value || order.status === status.value),
 )

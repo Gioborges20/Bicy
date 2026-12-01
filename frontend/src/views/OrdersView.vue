@@ -81,13 +81,14 @@ const order = computed(
       </PlanningTable>
       <div class="panel-footer">
         <RouterLink
-          v-if="order.production_order_id"
+          v-for="linked in order.production_orders"
+          :key="linked.id"
           class="button secondary"
-          :to="{ path: '/ordens', query: { ordem: order.production_order_id } }"
-          >Consultar ordem vinculada</RouterLink
+          :to="{ path: '/ordens', query: { ordem: linked.id } }"
+          >Consultar {{ linked.code }}</RouterLink
         >
-        <RouterLink v-else class="button" :to="{ path: '/ordens', query: { pedido: order.id } }"
-          >Planejar produção do pedido</RouterLink
+        <RouterLink class="button" :to="{ path: '/ordens', query: { pedido: order.id } }"
+          >Nova ordem para o pedido</RouterLink
         >
       </div>
     </section>
