@@ -1,0 +1,11 @@
+<?php
+
+use App\Http\Controllers\PlanningController;
+use App\Http\Controllers\ProductionOrderController;
+use App\Http\Controllers\ProductionSequenceController;
+use Illuminate\Support\Facades\Route;
+
+Route::get('/planning', PlanningController::class);
+Route::post('/production-orders', [ProductionOrderController::class, 'store']);
+Route::put('/production-orders/{id}', [ProductionOrderController::class, 'update'])->whereNumber('id');
+Route::put('/production-sequence', ProductionSequenceController::class);
