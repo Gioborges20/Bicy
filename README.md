@@ -93,7 +93,7 @@ Se sobrar tempo, vamos implementar o controle por linha de produção, que vale 
 | Repositório | GitHub | |
 | Gestão das entregas | Jira | |
 
-O Laravel expõe uma API REST e o Vue 3 consome essa API como uma aplicação separada. Backend, frontend e MySQL rodam em contêineres Docker, para que o projeto suba igual na máquina de qualquer integrante e na do professor. A importação dos JSONs vai ser um comando Artisan.
+O Laravel expõe uma API REST e o Vue 3 consome essa API como uma aplicação separada. Backend, frontend e MySQL rodam em contêineres Docker, para que o projeto suba igual na máquina de qualquer integrante e na do professor. A versão atual usa o seeder Artisan `PlanningDemoSeeder` para popular o banco com exemplos.
 
 ## Como organizamos o trabalho
 
@@ -145,6 +145,26 @@ Você só precisa instalar **Docker** e **Git**. PHP, Composer, Node e MySQL rod
 Na primeira vez leva uns 30 minutos, quase tudo esperando download. Depois disso, subir o projeto leva poucos segundos.
 
 O passo a passo abaixo é para **Windows**, que é o que a maior parte do grupo usa. No Mac ou no Linux, pule o passo 1 e siga o resto igual.
+
+### Início rápido com Docker
+
+Com Git, Docker Desktop aberto e acesso ao repositório, rode estes comandos na raiz do projeto. No Windows, o passo a passo abaixo orienta a usar o terminal do Ubuntu via WSL.
+
+```bash
+git clone --branch main git@github.com:Gioborges20/Bicy.git
+cd Bicy
+[ -f backend/.env ] || cp backend/.env.example backend/.env
+docker compose run --rm --no-deps backend composer install
+docker compose run --rm --no-deps backend php artisan key:generate
+docker compose up -d
+docker compose exec backend php artisan migrate
+docker compose exec backend php artisan db:seed --class=PlanningDemoSeeder
+```
+
+Gere a chave apenas na primeira configuração de um novo `.env`. A última linha é opcional e carrega pedidos e ordens de exemplo. Para um banco vazio, pare após a migração. O arquivo `.env` da raiz só é necessário para personalizar portas ou credenciais do Compose.
+
+Abra <http://localhost:5173> e confira a tela **Programação**. Se a data de hoje estiver vazia, selecione no calendário um dia com ordens. Para verificar o backend, abra <http://localhost:8000/up> e <http://localhost:8000/api/planning>. Para uma cópia que você já tem, use `git switch main` e `git pull --ff-only`, e siga a linha de atualização em [No dia a dia](#no-dia-a-dia).
+
 
 ### Passo 1 · Instalar o WSL
 
@@ -225,11 +245,11 @@ mkdir -p ~/projetos && cd ~/projetos
 ```
 
 ```bash
-git clone git@github.com:Gioborges20/Giro.git
+git clone git@github.com:Gioborges20/Bicy.git
 ```
 
 ```bash
-cd Giro
+cd Bicy
 ```
 
 > [!WARNING]
@@ -248,13 +268,13 @@ cp backend/.env.example backend/.env
 Instale as dependências do PHP. Na primeira vez o Docker também monta a imagem do backend, então demora alguns minutos:
 
 ```bash
-docker compose run --rm backend composer install
+docker compose run --rm --no-deps backend composer install
 ```
 
 Gere a chave da aplicação:
 
 ```bash
-docker compose run --rm backend php artisan key:generate
+docker compose run --rm --no-deps backend php artisan key:generate
 ```
 
 ### Passo 6 · Subir o projeto
@@ -339,7 +359,7 @@ Pronto, o projeto está rodando.
 | Parar o projeto | `docker compose down` |
 | Ver os logs | `docker compose logs -f` (Ctrl + C para sair) |
 | Rodar um comando do Laravel | `docker compose exec backend php artisan ...` |
-| Atualizar depois de um `git pull` | `docker compose run --rm backend composer install` e depois `docker compose exec backend php artisan migrate` |
+| Atualizar depois de um `git pull` | `docker compose run --rm --no-deps backend composer install` depois `docker compose up -d` e `docker compose exec backend php artisan migrate` |
 
 > [!CAUTION]
 > `docker compose down -v` (com `-v`) **apaga o banco de dados**. Use só se quiser começar do zero.
