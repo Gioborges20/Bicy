@@ -221,8 +221,8 @@ O passo a passo abaixo é para **Windows**, que é o que a maior parte do grupo 
 Com Git, Docker Desktop aberto e acesso ao repositório, rode estes comandos na raiz do projeto. No Windows, o passo a passo abaixo orienta a usar o terminal do Ubuntu via WSL.
 
 ```bash
-git clone --branch main git@github.com:Gioborges20/Bicy.git
-cd Bicy
+git clone --branch main git@github.com:Gioborges20/Giro.git
+cd Giro
 [ -f backend/.env ] || cp backend/.env.example backend/.env
 docker compose run --rm --no-deps backend composer install
 docker compose run --rm --no-deps backend php artisan key:generate
@@ -315,11 +315,11 @@ mkdir -p ~/projetos && cd ~/projetos
 ```
 
 ```bash
-git clone git@github.com:Gioborges20/Bicy.git
+git clone git@github.com:Gioborges20/Giro.git
 ```
 
 ```bash
-cd Bicy
+cd Giro
 ```
 
 > [!WARNING]
