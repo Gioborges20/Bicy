@@ -7,6 +7,7 @@ use App\Http\Resources\ProductionOrderResource;
 use App\Models\CustomerOrder;
 use App\Models\Material;
 use App\Models\Product;
+use App\Models\ProductionLine;
 use App\Models\ProductionOrder;
 use App\Models\ProductionResource;
 use App\Services\MaterialRequirements;
@@ -40,8 +41,9 @@ class PlanningController extends Controller
             'production_orders' => ProductionOrderResource::collection($production)->resolve($request),
             'materials' => $requirements->calculate($requests, $production, $materials),
             'resources' => $resources->values()->map->only(['id', 'code', 'name', 'type', 'hours_per_day', 'status']),
+            'production_lines' => ProductionLine::orderBy('code')->get(['id', 'code', 'name']),
             'products' => $products->map(fn (Product $product) => [
-                ...$product->only(['id', 'code', 'name', 'unit', 'min_lot', 'active']),
+                ...$product->only(['id', 'code', 'name', 'unit', 'min_lot', 'active', 'production_line_id']),
                 'materials' => $product->materials->map(fn (Material $material) => [
                     ...$material->only(['id', 'code', 'name', 'type', 'unit']),
                     'quantity_per_unit' => (float) $material->pivot->quantity_per_unit,

@@ -4,7 +4,13 @@ import { usePlanningStore } from '@/stores/planning'
 import PlanningTable from '@/components/PlanningTable.vue'
 import StatusBadge from '@/components/StatusBadge.vue'
 import WarningList from '@/components/WarningList.vue'
-import { formatDate, formatNumber, priorityLabels, resourceStatusLabels } from '@/components/format'
+import {
+  formatDate,
+  formatNumber,
+  priorityLabels,
+  productionProgress,
+  resourceStatusLabels,
+} from '@/components/format'
 
 const store = usePlanningStore()
 const statuses = ['Planejada', 'Liberada', 'Em andamento', 'Atrasada', 'Concluída', 'Cancelada']
@@ -25,15 +31,7 @@ const lateForecast = computed(() => store.openOrders.filter((order) => order.lat
 const stopped = computed(() =>
   store.data.resources.filter((resource) => resource.status !== 'disponivel'),
 )
-const progress = computed(() => {
-  const planned = store.openOrders.reduce((sum, order) => sum + order.planned_quantity, 0)
-  // O excedente de uma ordem não compensa o que falta em outra.
-  const produced = store.openOrders.reduce(
-    (sum, order) => sum + Math.min(order.produced_quantity, order.planned_quantity),
-    0,
-  )
-  return { planned, produced, percent: planned ? Math.floor((produced * 100) / planned) : 0 }
-})
+const progress = computed(() => productionProgress(store.openOrders))
 </script>
 
 <template>

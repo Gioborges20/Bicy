@@ -8,11 +8,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Product extends Model
 {
-    protected $fillable = ['code', 'name', 'unit', 'min_lot', 'active'];
+    protected $fillable = ['code', 'name', 'unit', 'min_lot', 'active', 'production_line_id'];
 
     protected function casts(): array
     {
-        return ['min_lot' => 'integer', 'active' => 'boolean'];
+        return ['min_lot' => 'integer', 'active' => 'boolean', 'production_line_id' => 'integer'];
     }
 
     public function materials(): BelongsToMany

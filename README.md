@@ -52,7 +52,7 @@ Hoje pedidos, estoque e produção ficam em planilhas separadas, cada uma mantid
 
 Ninguém consegue responder rápido o que, quanto e quando produzir, nem se um pedido vai sair no prazo.
 
-## O que o Bicyclo vai fazer
+## O que o Bicyclo faz
 
 O Bicyclo junta essas informações em um só lugar. Ele parte dos pedidos pendentes, calcula o material necessário pela estrutura de cada produto, confere com o estoque e ajuda a programar e acompanhar as ordens de produção.
 
@@ -63,7 +63,7 @@ flowchart LR
     V -->|não| F["Alerta de falta"]
 ```
 
-Funcionalidades previstas, de acordo com a especificação:
+Funcionalidades, de acordo com a especificação:
 
 - consulta de pedidos pendentes (cliente, produto, quantidade e prazo);
 - estrutura de cada produto, com materiais e quantidades;
@@ -74,11 +74,23 @@ Funcionalidades previstas, de acordo com a especificação:
 - acompanhamento da situação de cada ordem: planejada, em andamento, concluída ou atrasada;
 - progresso da produção (planejado, produzido, restante e percentual);
 - controle de prazos, destacando ordens que vão terminar depois da data do pedido;
-- uma tela de visão geral do PCP com pendências e atrasos.
+- uma tela de visão geral do PCP com pendências e atrasos;
+- controle por linha de produção, com fila, andamento, atrasos, recursos e sequenciamento de cada linha.
 
-Os dados de partida vêm de sete arquivos JSON criados pelo grupo (produtos, materiais, estrutura, estoque, pedidos, recursos e ordens de produção), seguindo o layout fornecido pelo professor. Eles são importados para o banco na carga inicial e não ficam fixos no código. Vamos incluir pelo menos um pedido que pode ser atendido e um que esbarra em falta de estoque.
+Os dados de partida vêm de sete arquivos JSON criados pelo grupo (produtos, materiais, estrutura, estoque, pedidos, recursos e ordens de produção), seguindo o layout fornecido pelo professor. Eles são importados para o banco na carga inicial e não ficam fixos no código. Entre eles há um pedido que pode ser atendido (PED-0005) e um que esbarra em falta de estoque (PED-0006, por falta de pneu aro 29).
 
-Se sobrar tempo, vamos implementar o controle por linha de produção, que vale ponto extra.
+### Linhas de produção
+
+O controle por linha de produção é o requisito opcional, que vale ponto extra. São duas linhas:
+
+| Linha | Produtos |
+|---|---|
+| L01 · Linha de bicicletas | Urbana aro 700, mountain bike aro 29 e infantil aro 16 |
+| L02 · Linha de rodas | Kit de rodas aro 29 |
+
+Cada produto pertence a uma linha, e a ordem de produção segue a linha do produto. A tela **Linhas** mostra, para cada uma, as ordens por situação, a previsão de atraso, o progresso, os recursos e a fila com os avisos. Na tela **Programação** dá para filtrar por linha e mudar a sequência de uma sem mexer na posição das ordens da outra. A montagem e embalagem é usada pelas duas linhas e aparece como recurso compartilhado.
+
+O layout dos JSONs não prevê linhas. Por isso elas ficam em um arquivo à parte, `linhas_producao.json`, e os sete arquivos do layout não mudaram.
 
 ## Ferramentas e tecnologias
 
@@ -146,6 +158,23 @@ Na primeira vez leva uns 30 minutos, quase tudo esperando download. Depois disso
 
 O passo a passo abaixo é para **Windows**, que é o que a maior parte do grupo usa. No Mac ou no Linux, pule o passo 1 e siga o resto igual.
 
+### Pré-requisitos e versões
+
+| Instalado na sua máquina | Versão utilizada |
+|---|---|
+| Git | 2.53.0 |
+| Docker Engine (Docker Desktop) | 29.8.1 |
+| Docker Compose | 5.5.1 |
+
+| Dentro dos contêineres | Versão utilizada |
+|---|---|
+| PHP | 8.4.28 |
+| Laravel | 13.40.0 |
+| Composer (gerenciador de pacotes do PHP) | 2.11.3 |
+| Node.js | 22.23.3 |
+| npm (gerenciador de pacotes do JavaScript) | 10.9.9 |
+| MySQL | 8.4.13 |
+
 ### Início rápido com Docker
 
 Com Git, Docker Desktop aberto e acesso ao repositório, rode estes comandos na raiz do projeto. No Windows, o passo a passo abaixo orienta a usar o terminal do Ubuntu via WSL.
@@ -161,7 +190,7 @@ docker compose exec backend php artisan migrate
 docker compose exec backend php artisan db:seed --class=PlanningDemoSeeder
 ```
 
-Gere a chave apenas na primeira configuração de um novo `.env`. A última linha é opcional e carrega os dados dos arquivos JSON. Para um banco vazio, pare após a migração. O arquivo `.env` da raiz só é necessário para personalizar portas ou credenciais do Compose.
+Gere a chave apenas na primeira configuração de um novo `.env`. A última linha carrega os dados dos arquivos JSON; sem ela, o sistema abre vazio. O arquivo `.env` da raiz só é necessário para personalizar portas ou credenciais do Compose.
 
 Abra <http://localhost:5173> e confira a tela **Programação**. Se a data de hoje estiver vazia, selecione no calendário um dia com ordens. Para verificar o backend, abra <http://localhost:8000/up> e <http://localhost:8000/api/planning>. Para uma cópia que você já tem, use `git switch main` e `git pull --ff-only`, e siga a linha de atualização em [No dia a dia](#no-dia-a-dia).
 
@@ -197,7 +226,7 @@ Daqui para frente, **todos os comandos são rodados no terminal do Ubuntu**. Par
    docker compose version
    ```
 
-   Se aparecer algo como `Docker Compose version v2...`, está pronto.
+   Se aparecer `Docker Compose version` seguido de um número a partir de v2, está pronto.
 
 > [!IMPORTANT]
 > O Docker Desktop precisa estar **aberto** sempre que você for rodar o projeto. Ele pode ficar minimizado na bandeja do Windows.
@@ -297,26 +326,45 @@ docker compose ps
 
 Devem aparecer `mysql`, `backend` e `frontend` com status **Up**.
 
-
-### Backend do PCP
-
-O backend usa PHP 8.4 com Laravel 13. Para carregar os exemplos depois de migrar, rode:
+### Passo 7 · Carregar os dados dos JSONs
 
 ```bash
 docker compose exec backend php artisan db:seed --class=PlanningDemoSeeder
 ```
 
-A carga lê os sete JSONs de `backend/database/data/`, com datas fixas (estoque na posição de 01/12/2026), e preserva as alterações em execuções seguintes. Registros já cadastrados não são atualizados quando um JSON muda; para recarregar do zero, use `php artisan migrate:fresh` e rode o seeder de novo (**apaga os dados do banco**). Para usar o banco sem os dados, execute apenas a migração. A API pode ser consultada em `http://localhost:8000/api/planning` e a disponibilidade do Laravel em `http://localhost:8000/up`.
+A carga lê os sete JSONs do layout e o `linhas_producao.json`, em `backend/database/data/`, com datas fixas (estoque na posição de 01/12/2026). Pode ser executada de novo sem perder alterações: registros já cadastrados não são atualizados, mesmo que um JSON mude. A única exceção é o produto que ainda está sem linha, que recebe a linha do arquivo.
 
-Todos os registros e campos dos JSONs são importados, inclusive o roteiro dos produtos. Como o layout não define um recurso por ordem, cada ordem carregada recebe como recurso principal a primeira etapa do roteiro. Quem já tinha o banco com os exemplos antigos deve recriá-lo com `migrate:fresh` antes da carga, para não misturar os dados.
+Para recarregar do zero (**apaga os dados do banco**):
 
-#### Regras de cálculo
+```bash
+docker compose exec backend php artisan migrate:fresh
+docker compose exec backend php artisan db:seed --class=PlanningDemoSeeder
+```
+
+### Passo 8 · Abrir no navegador
+
+| Endereço | O que é |
+|---|---|
+| <http://localhost:5173> | **Bicyclo**, a tela do sistema (Vue) |
+| <http://localhost:8000> | API do backend (Laravel) |
+
+Na primeira vez, o frontend instala as dependências antes de abrir, o que leva 1 ou 2 minutos. Se a página não carregar de primeira, espere um pouco e atualize.
+
+Pronto, o projeto está rodando.
+
+### Sobre a carga e a API
+
+Todos os registros e campos dos JSONs são importados, inclusive o roteiro dos produtos. Como o layout não define um recurso por ordem, cada ordem carregada recebe como recurso principal a primeira etapa do roteiro. Quem já tinha o banco com os exemplos antigos deve recriá-lo com `migrate:fresh` antes da carga, para não misturar os dados. A API pode ser consultada em `http://localhost:8000/api/planning` e a disponibilidade do Laravel em `http://localhost:8000/up`.
+
+### Regras de cálculo
 
 - **Necessidade de material:** quantidade a produzir × consumo por unidade × (1 + perda / 100). Soma as ordens planejadas e o saldo dos pedidos pendentes ou em produção que ainda não tem ordem aberta, inclusive ordens para estoque.
 - **Saldo livre:** disponível − reservado. A falta é o que a necessidade passa do saldo livre.
 - **Reserva e consumo:** liberar uma ordem reserva o material; apontar produção consome o estoque e a reserva; concluir ou cancelar devolve a reserva que sobrou. Sem material suficiente, a ordem não é liberada nem recebe apontamento. Reduzir a quantidade produzida devolve o material. No estoque inicial, a reserva corresponde ao saldo das ordens liberadas e em produção.
 - **Atendimento do pedido:** cada pedido é avaliado isoladamente contra o saldo livre.
 - **Capacidade:** as horas do roteiro para o saldo de cada ordem aberta são divididas igualmente entre os dias corridos até o término previsto e somadas por recurso. O cálculo não considera turnos, fins de semana nem a ordem das etapas, e ignora ordens com término vencido.
+
+### Backend sem Docker
 
 Para rodar somente o Laravel fora do Docker, use os comandos abaixo no PowerShell. Execute a cópia somente se ainda não tiver um `.env`. Configure `DB_HOST=127.0.0.1` e as credenciais do seu MySQL no arquivo antes de migrar.
 
@@ -326,9 +374,11 @@ Copy-Item .env.example .env
 composer install
 php artisan key:generate
 php artisan migrate
-php artisan db:seed --class=PlanningDemoSeeder # opcional
+php artisan db:seed --class=PlanningDemoSeeder
 php artisan serve
 ```
+
+### Testes
 
 Os testes de backend usam SQLite em memória. Com as dependências instaladas:
 
@@ -349,18 +399,6 @@ npm run dev
 
 Abra `http://localhost:5173`. O Vite encaminha `/api` para `http://127.0.0.1:8000`. Se o Laravel estiver em outro endereço, defina `BACKEND_URL` no ambiente antes de iniciar o Vite.
 
-
-### Passo 7 · Abrir no navegador
-
-| Endereço | O que é |
-|---|---|
-| <http://localhost:5173> | **Bicyclo**, a tela do sistema (Vue) |
-| <http://localhost:8000> | API do backend (Laravel) |
-
-Na primeira vez, o frontend instala as dependências antes de abrir, o que leva 1 ou 2 minutos. Se a página não carregar de primeira, espere um pouco e atualize.
-
-Pronto, o projeto está rodando.
-
 ### No dia a dia
 
 | Quero... | Comando |
@@ -370,6 +408,7 @@ Pronto, o projeto está rodando.
 | Ver os logs | `docker compose logs -f` (Ctrl + C para sair) |
 | Rodar um comando do Laravel | `docker compose exec backend php artisan ...` |
 | Atualizar depois de um `git pull` | `docker compose run --rm --no-deps backend composer install` depois `docker compose up -d` e `docker compose exec backend php artisan migrate` |
+| Ativar as linhas em um banco já carregado | Depois da atualização acima, `docker compose exec backend php artisan db:seed --class=PlanningDemoSeeder` |
 
 > [!CAUTION]
 > `docker compose down -v` (com `-v`) **apaga o banco de dados**. Use só se quiser começar do zero.
@@ -404,9 +443,23 @@ Depois rode `docker compose up -d` de novo.
 **A página em localhost:5173 não abre**
 O frontend ainda está instalando as dependências. Acompanhe com `docker compose logs -f frontend` e espere aparecer `Local: http://localhost:5173/`.
 
-## Próximas seções
+## Estrutura de pastas
 
-Para a entrega final este README ainda vai receber:
-
-- carga dos arquivos JSON no banco;
-- estrutura de pastas, com uma linha sobre cada pasta principal.
+| Pasta | Conteúdo |
+|---|---|
+| `backend/` | API REST em Laravel |
+| `backend/app/` | Código da aplicação: controllers, validações e respostas da API (`Http/`), modelos (`Models/`) e regras do PCP (`Services/`) |
+| `backend/bootstrap/` | Inicialização do Laravel |
+| `backend/config/` | Arquivos de configuração do Laravel |
+| `backend/database/` | Migrações, seeders e factories do banco |
+| `backend/database/data/` | Os arquivos JSON da carga inicial: os sete do layout e o de linhas de produção |
+| `backend/routes/` | Definição das rotas; as da API ficam em `api.php` |
+| `backend/tests/` | Testes automatizados do backend e de consistência dos JSONs |
+| `frontend/` | Interface em Vue 3 |
+| `frontend/src/views/` | As telas do sistema |
+| `frontend/src/components/` | Componentes reutilizados entre as telas |
+| `frontend/src/layouts/` | Estrutura comum das páginas, com o menu de navegação |
+| `frontend/src/router/` | Rotas das telas |
+| `frontend/src/stores/` | Estado compartilhado (Pinia) |
+| `frontend/src/services/` | Chamadas à API |
+| `docker/` | Dockerfile da imagem do backend |

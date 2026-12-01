@@ -4,6 +4,8 @@ namespace Tests\Feature;
 
 use App\Models\CustomerOrder;
 use App\Models\Material;
+use App\Models\Product;
+use App\Models\ProductionLine;
 use App\Models\ProductionOrder;
 use Database\Seeders\PlanningDemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -253,6 +255,46 @@ class PlanningTest extends TestCase
         $this->assertSame(3, $order->refresh()->produced_quantity);
         $this->assertSame(19, $order->position);
         $this->assertDatabaseCount('production_orders', 8);
+    }
+
+    public function test_each_order_belongs_to_the_line_of_its_product(): void
+    {
+        $planning = $this->getJson('/api/planning')->assertOk();
+        $lines = array_column($planning->json('production_lines'), 'id', 'code');
+        $orders = collect($planning->json('production_orders'))->keyBy('code');
+
+        $this->assertSame($lines['L01'], $orders['OP-0008']['product']['production_line_id']);
+        $this->assertSame($lines['L02'], $orders['OP-0007']['product']['production_line_id']);
+    }
+
+    public function test_reordering_a_line_leaves_the_other_lines_in_place(): void
+    {
+        $line = ProductionLine::where('code', 'L01')->value('id');
+        $queue = fn () => ProductionOrder::open()->orderBy('position')->pluck('code')->all();
+        $previous = ProductionOrder::open()->whereRelation('product', 'production_line_id', $line)
+            ->orderBy('position')->pluck('id')->all();
+        $next = array_reverse($previous);
+
+        $this->assertSame(['OP-0003', 'OP-0004', 'OP-0006', 'OP-0007', 'OP-0008'], $queue());
+
+        // Sem informar a linha, a lista parcial não corresponde à fila.
+        $this->putJson('/api/production-sequence', ['previous_order_ids' => $previous, 'order_ids' => $next])
+            ->assertConflict();
+
+        $this->putJson('/api/production-sequence', [
+            'production_line_id' => $line, 'previous_order_ids' => $previous, 'order_ids' => $next,
+        ])->assertOk();
+
+        $this->assertSame(['OP-0008', 'OP-0006', 'OP-0004', 'OP-0007', 'OP-0003'], $queue());
+    }
+
+    public function test_reseeding_assigns_lines_to_products_loaded_before_them(): void
+    {
+        Product::query()->update(['production_line_id' => null]);
+        $this->seed(PlanningDemoSeeder::class);
+
+        $this->assertSame(0, Product::whereNull('production_line_id')->count());
+        $this->assertDatabaseCount('production_lines', 2);
     }
 
     private function notStartedOrder(): ProductionOrder

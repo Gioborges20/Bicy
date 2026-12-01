@@ -181,6 +181,17 @@ class PlanningDataTest extends TestCase
         $this->assertSame(['PED-0005' => [], 'PED-0006' => ['M006']], $results);
     }
 
+    /** Arquivo próprio do grupo, fora do layout: cada produto fica em exatamente uma linha. */
+    public function test_each_product_belongs_to_exactly_one_line(): void
+    {
+        $lines = json_decode(file_get_contents(__DIR__.'/../../database/data/linhas_producao.json'), true, flags: JSON_THROW_ON_ERROR);
+
+        $this->assertEqualsCanonicalizing(
+            array_column($this->data['produtos'], 'codigo'),
+            array_merge(...array_column($lines, 'produtos')),
+        );
+    }
+
     private function assertDomain(string $file, string $field, array $allowed): void
     {
         $this->assertEmpty(array_diff(array_column($this->data[$file], $field), $allowed), "$file.$field");

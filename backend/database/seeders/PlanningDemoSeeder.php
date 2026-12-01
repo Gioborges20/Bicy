@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Models\CustomerOrder;
 use App\Models\Material;
 use App\Models\Product;
+use App\Models\ProductionLine;
 use App\Models\ProductionOrder;
 use App\Models\ProductionResource;
 use App\Services\ProductionPlanning;
@@ -74,6 +75,14 @@ class PlanningDemoSeeder extends Seeder
                         'unit_time_min' => $step['tempo_unitario_min'],
                     ]);
                 }
+            }
+
+            foreach ($this->read('linhas_producao') as $row) {
+                $line = ProductionLine::firstOrCreate(['code' => $row['codigo']], ['name' => $row['descricao']]);
+
+                // Só preenche quem está sem linha, inclusive produtos carregados antes das linhas existirem.
+                Product::whereIn('code', $row['produtos'])->whereNull('production_line_id')
+                    ->update(['production_line_id' => $line->id]);
             }
 
             $requests = [];

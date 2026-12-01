@@ -1,5 +1,6 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import { usePlanningStore } from '@/stores/planning'
 import { getSchedule } from '@/services/planning'
 import PlanningTable from '@/components/PlanningTable.vue'
@@ -8,6 +9,9 @@ import { daysBetween, formatDate, priorityLabels, routeText } from '@/components
 
 const store = usePlanningStore()
 const selectedDate = ref(store.data.date)
+// Vazio = todas as linhas. A tela Linhas abre a programação já filtrada.
+const requestedLine = Number(useRoute().query.linha)
+const lineId = ref(store.data.production_lines.find(({ id }) => id === requestedLine)?.id ?? '')
 const mode = ref('calendar')
 const schedule = ref([])
 const loading = ref(false)
@@ -62,7 +66,12 @@ watch(
 )
 
 function ordersFor(date) {
-  return schedule.value.filter((order) => order.planned_start <= date && date <= order.planned_end)
+  return schedule.value.filter(
+    (order) =>
+      order.planned_start <= date &&
+      date <= order.planned_end &&
+      (!lineId.value || order.product.production_line_id === lineId.value),
+  )
 }
 
 function chooseDate(date) {
@@ -80,6 +89,7 @@ function shiftMonth(amount) {
 async function move(index, direction) {
   if (loading.value || store.saving) return
   const date = selectedDate.value
+  const line = lineId.value
   const previous = dailyOrders.value.map(({ id }) => id)
   const destination = index + direction
   if (destination < 0 || destination >= previous.length) return
@@ -89,9 +99,9 @@ async function move(index, direction) {
   next[destination] = previous[index]
   moveError.value = ''
   try {
-    await store.reorder(previous, next, date)
+    await store.reorder(previous, next, date, line || undefined)
   } catch (failure) {
-    if (date === selectedDate.value) {
+    if (date === selectedDate.value && line === lineId.value) {
       moveError.value =
         failure.status === 409
           ? 'A programação mudou. Confira a sequência atualizada antes de tentar novamente.'
@@ -132,6 +142,15 @@ async function move(index, direction) {
       <input type="date" :value="selectedDate" @change="chooseDate($event.target.value)" />
     </label>
     <button type="button" class="secondary" @click="chooseDate(store.data.date)">Hoje</button>
+    <label
+      >Linha de produção
+      <select v-model="lineId" @change="moveError = ''">
+        <option value="">Todas as linhas</option>
+        <option v-for="line in store.data.production_lines" :key="line.id" :value="line.id">
+          {{ line.name }}
+        </option>
+      </select>
+    </label>
   </div>
 
   <section

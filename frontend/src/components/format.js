@@ -40,3 +40,13 @@ export function formatNumber(value) {
 export function routeText(order) {
   return order.steps.map((step) => step.resource_name).join(' → ') || '—'
 }
+
+export function productionProgress(orders) {
+  const planned = orders.reduce((sum, order) => sum + order.planned_quantity, 0)
+  // O excedente de uma ordem não compensa o que falta em outra.
+  const produced = orders.reduce(
+    (sum, order) => sum + Math.min(order.produced_quantity, order.planned_quantity),
+    0,
+  )
+  return { planned, produced, percent: planned ? Math.floor((produced * 100) / planned) : 0 }
+}

@@ -35,5 +35,10 @@ export const saveOrder = (id, body) =>
   id ? write(`/production-orders/${id}`, 'PUT', body) : write('/production-orders', 'POST', body)
 export const getSchedule = (month, signal) =>
   request(`/production-schedule?month=${encodeURIComponent(month)}`, { signal })
-export const saveSequence = (previous_order_ids, order_ids, date) =>
-  write('/production-sequence', 'PUT', { previous_order_ids, order_ids, date })
+export const saveSequence = (previous_order_ids, order_ids, date, production_line_id) =>
+  write('/production-sequence', 'PUT', {
+    previous_order_ids,
+    order_ids,
+    date,
+    production_line_id,
+  })

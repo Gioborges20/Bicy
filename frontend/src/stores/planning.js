@@ -37,8 +37,8 @@ export const usePlanningStore = defineStore('planning', {
     saveOrder(id, values) {
       return this.change(() => saveOrder(id, values))
     },
-    reorder(previous, next, date) {
-      return this.change(() => saveSequence(previous, next, date))
+    reorder(previous, next, date, lineId) {
+      return this.change(() => saveSequence(previous, next, date, lineId))
     },
   },
 })

@@ -5,6 +5,7 @@ import RequirementsView from '@/views/RequirementsView.vue'
 import ProductionView from '@/views/ProductionView.vue'
 import ScheduleView from '@/views/ScheduleView.vue'
 import ProductsView from '@/views/ProductsView.vue'
+import LinesView from '@/views/LinesView.vue'
 
 export default createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -15,5 +16,6 @@ export default createRouter({
     { path: '/necessidades', component: RequirementsView },
     { path: '/ordens', component: ProductionView },
     { path: '/programacao', component: ScheduleView },
+    { path: '/linhas', component: LinesView },
   ],
 })

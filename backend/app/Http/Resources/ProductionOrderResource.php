@@ -21,7 +21,7 @@ class ProductionOrderResource extends JsonResource
             'code' => $this->code,
             'customer_order_id' => $this->customer_order_id,
             'customer_order_code' => $this->customerOrder?->code,
-            'product' => $this->product->only(['id', 'code', 'name']),
+            'product' => $this->product->only(['id', 'code', 'name', 'production_line_id']),
             'steps' => collect($this->steps)->map(fn (array $step) => [
                 ...$step,
                 'resource_name' => $resources[$step['resource_id']]->name,

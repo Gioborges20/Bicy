@@ -1,0 +1,4 @@
+[
+  {"codigo": "L01", "descricao": "Linha de bicicletas", "produtos": ["P001", "P002", "P003"]},
+  {"codigo": "L02", "descricao": "Linha de rodas", "produtos": ["P004"]}
+]
