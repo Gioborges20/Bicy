@@ -427,6 +427,14 @@ Os testes de backend usam SQLite em memória. Com as dependências instaladas:
 docker compose run --rm --no-deps backend php artisan test
 ```
 
+Para conferir os JSONs de `backend/database/data/` contra as regras do layout sem subir o backend, rode o `validar_dados.py` na raiz do projeto. Ele também lista os pedidos pendentes em ordem de prazo e diz quais podem ser atendidos com o saldo livre do estoque e quais têm falta de material:
+
+```bash
+docker run --rm -v "$PWD":/app -w /app python:3-alpine python validar_dados.py
+```
+
+Se você tiver Python 3 instalado, `python3 validar_dados.py` faz o mesmo.
+
 
 ### Frontend sem Docker
 
@@ -504,3 +512,4 @@ O frontend ainda está instalando as dependências. Acompanhe com `docker compos
 | `frontend/src/stores/` | Estado compartilhado (Pinia) |
 | `frontend/src/services/` | Chamadas à API |
 | `docker/` | Dockerfile da imagem do backend |
+| `validar_dados.py` | Script que confere os JSONs contra o layout e lista as faltas dos pedidos pendentes |
