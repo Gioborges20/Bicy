@@ -277,6 +277,49 @@ docker compose ps
 
 Devem aparecer `mysql`, `backend` e `frontend` com status **Up**.
 
+
+### Backend do PCP
+
+O backend usa PHP 8.4 com Laravel 13. Para carregar os exemplos depois de migrar, rode:
+
+```bash
+docker compose exec backend php artisan db:seed --class=PlanningDemoSeeder
+```
+
+A carga usa datas relativas ao primeiro cadastro dos pedidos de demonstração e preserva as alterações em execuções seguintes. Para usar o banco sem exemplos, execute apenas a migração. A API pode ser consultada em `http://localhost:8000/api/planning` e a disponibilidade do Laravel em `http://localhost:8000/up`.
+
+Para rodar somente o Laravel fora do Docker, use os comandos abaixo no PowerShell. Execute a cópia somente se ainda não tiver um `.env`. Configure `DB_HOST=127.0.0.1` e as credenciais do seu MySQL no arquivo antes de migrar.
+
+```powershell
+cd backend
+Copy-Item .env.example .env
+composer install
+php artisan key:generate
+php artisan migrate
+php artisan db:seed --class=PlanningDemoSeeder # opcional
+php artisan serve
+```
+
+Os testes de backend usam SQLite em memória. Com as dependências instaladas:
+
+```bash
+docker compose run --rm --no-deps backend php artisan test
+```
+
+
+### Frontend sem Docker
+
+Com o Laravel rodando na porta 8000, abra outro terminal e use Node 22.18 ou posterior da série 22:
+
+```powershell
+cd frontend
+npm ci
+npm run dev
+```
+
+Abra `http://localhost:5173`. O Vite encaminha `/api` para `http://127.0.0.1:8000`. Se o Laravel estiver em outro endereço, defina `BACKEND_URL` no ambiente antes de iniciar o Vite.
+
+
 ### Passo 7 · Abrir no navegador
 
 | Endereço | O que é |
