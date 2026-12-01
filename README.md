@@ -526,6 +526,18 @@ Lista as ordens com produto e etapas do roteiro, quantidade, prioridade, períod
 
 ![Tela Ordens de produção](docs/telas/ordens.png)
 
+### Programação
+
+Organiza as ordens no tempo. O calendário mostra quantas ordens estão programadas em cada dia do mês, e o botão **Lista** esconde o calendário para mostrar só as ordens do dia. Dá para escolher a data, voltar para hoje e filtrar por linha de produção. Na lista do dia escolhido, a coluna **Sequência** permite subir ou descer uma ordem na fila.
+
+![Tela Programação](docs/telas/programacao.png)
+
+### Linhas
+
+Mostra cada linha separadamente, que é o requisito extra. Na L01 · Linha de bicicletas aparecem a contagem de ordens por situação, a previsão após a entrega, os recursos da linha (a montagem e embalagem é compartilhada com a linha de rodas) e o progresso: 16 de 60 unidades, ou 26%. Abaixo fica a fila da linha, com a sequência e os avisos de cada ordem. O link **Programar linha** abre a Programação já filtrada por essa linha.
+
+![Tela Linhas de produção](docs/telas/linhas.png)
+
 ## Estrutura de pastas
 
 | Pasta | Conteúdo |
