@@ -79,6 +79,47 @@ Funcionalidades, de acordo com a especificação:
 
 Os dados de partida vêm de sete arquivos JSON criados pelo grupo (produtos, materiais, estrutura, estoque, pedidos, recursos e ordens de produção), seguindo o layout fornecido pelo professor. Eles são importados para o banco na carga inicial e não ficam fixos no código. Entre eles há um pedido que pode ser atendido (PED-0005) e um que esbarra em falta de estoque (PED-0006, por falta de pneu aro 29).
 
+### Premissas da geração dos dados
+
+Todos os dados são fictícios, inclusive os nomes dos clientes, e seguem o layout fornecido pelo professor.
+
+**Datas**
+
+- A data de referência é 01/12/2026, que é também a posição do estoque.
+- As datas vão de 19/10/2026 a 18/12/2026, dentro do limite de três meses.
+
+**Produtos, materiais e roteiros**
+
+- São quatro produtos e 19 materiais. A estrutura é simplificada e não lista todas as peças de uma bicicleta real.
+- Há materiais usados em mais de um produto. O pneu, a câmara e o aro 29, por exemplo, vão na mountain bike e no kit de rodas.
+- A perda é de 5% no tubo de alumínio (medido em metros) e de 10% na tinta em pó (em gramas). Nos demais materiais não é informada e conta como zero.
+- O lote mínimo é de 10 unidades na bicicleta infantil e de 5 nos outros produtos.
+- Os tempos do roteiro são em minutos por unidade. As bicicletas passam por corte, solda, pintura e montagem; o kit de rodas, pela bancada de rodas e pela montagem.
+- A capacidade é de 8 horas por dia na pintura e na bancada de rodas, e de 16 horas nos outros recursos. A bancada de rodas (R05) está em manutenção.
+- O prazo de reposição vai de 7 a 30 dias. No cubo de roda e na caixa do kit de rodas, ele não é informado.
+
+**Estoque**
+
+- A quantidade reservada corresponde ao saldo a produzir das ordens liberadas e em produção, já com a perda. No tubo de alumínio, 269,85 m foram arredondados para 270 m.
+- Dois materiais estão abaixo do estoque mínimo: o pneu aro 29 e a caixa do kit de rodas.
+
+**Pedidos e ordens de produção**
+
+- Cada pedido tem um só produto. São nove pedidos e oito ordens, com todas as situações previstas no layout.
+- Uma ordem pode não ter pedido: a OP-0008 é para estoque.
+- A quantidade produzida pode diferir da planejada. A OP-0002 planejou 32 unidades para um pedido de 30 e concluiu 31, porque uma foi refugada na solda.
+
+**Situações criadas para demonstração**
+
+| Situação | Exemplo |
+|---|---|
+| Pedido que o saldo livre atende | PED-0005 |
+| Pedido com falta de material | PED-0006 precisa de 120 pneus aro 29 e o saldo livre é 50 |
+| Ordem com término previsto depois da entrega | OP-0003 termina em 04/12, e o PED-0003 vence em 02/12 |
+| Ordem aberta com término vencido | OP-0004, prevista para 27/11 |
+| Ordem cancelada junto com o pedido | OP-0005 e PED-0008 |
+| Ordem que depende de recurso em manutenção | OP-0007, que usa a bancada de rodas |
+
 ### Linhas de produção
 
 O controle por linha de produção é o requisito opcional, que vale ponto extra. São duas linhas:
