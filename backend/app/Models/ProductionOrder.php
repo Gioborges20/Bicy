@@ -11,7 +11,7 @@ class ProductionOrder extends Model
     /** Situações em que a ordem não recebe mais alterações. */
     public const CLOSED = ['concluida', 'cancelada'];
 
-    protected $fillable = ['code', 'product_id', 'customer_order_id', 'production_resource_id', 'priority', 'planned_quantity', 'produced_quantity', 'issued_at', 'planned_start', 'planned_end', 'completed_at', 'status', 'notes', 'position', 'version'];
+    protected $fillable = ['code', 'product_id', 'customer_order_id', 'steps', 'priority', 'planned_quantity', 'produced_quantity', 'issued_at', 'planned_start', 'planned_end', 'completed_at', 'status', 'notes', 'position', 'version'];
 
     protected function casts(): array
     {
@@ -20,7 +20,7 @@ class ProductionOrder extends Model
             'produced_quantity' => 'integer',
             'product_id' => 'integer',
             'customer_order_id' => 'integer',
-            'production_resource_id' => 'integer',
+            'steps' => 'array',
             'position' => 'integer',
             'version' => 'integer',
         ];
@@ -36,11 +36,6 @@ class ProductionOrder extends Model
         return $this->belongsTo(CustomerOrder::class);
     }
 
-    public function resource(): BelongsTo
-    {
-        return $this->belongsTo(ProductionResource::class, 'production_resource_id');
-    }
-
     public function scopeOpen(Builder $query): Builder
     {
         return $query->whereNotIn('status', self::CLOSED);
@@ -54,6 +49,29 @@ class ProductionOrder extends Model
     public function isOpen(): bool
     {
         return ! in_array($this->status, self::CLOSED, true);
+    }
+
+    public function remainingQuantity(): int
+    {
+        return max(0, $this->planned_quantity - $this->produced_quantity);
+    }
+
+    /** Ordem aberta com término previsto depois da entrega do pedido. */
+    public function isForecastLate(): bool
+    {
+        $due = $this->customerOrder?->due_date;
+
+        return $this->isOpen() && $due !== null && $this->planned_end > $due;
+    }
+
+    /** Etapas de uma nova ordem, copiadas do roteiro do produto. */
+    public static function stepsFromRoute(Product $product): array
+    {
+        return $product->routeSteps->map(fn (ProductRouteStep $step) => [
+            'sequence' => $step->sequence,
+            'resource_id' => $step->production_resource_id,
+            'unit_time_min' => $step->unit_time_min,
+        ])->all();
     }
 
     public static function nextCode(): string

@@ -269,6 +269,10 @@ td:first-child {
   background: #e3f4e9;
   color: #236246;
 }
+.badge.warning {
+  background: #fcf1d8;
+  color: #7a5208;
+}
 .badge.info {
   background: #e4f0f6;
   color: #27617c;
@@ -345,6 +349,32 @@ label {
 }
 input[type='checkbox'] {
   width: auto;
+}
+.section-gap {
+  margin-bottom: 1rem;
+}
+.wide-cell {
+  min-width: 200px;
+}
+.warnings {
+  margin: 0.35rem 0 0;
+  padding-left: 1rem;
+  color: var(--danger);
+  font-size: 0.76rem;
+  font-weight: 600;
+}
+.totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.summary-body {
+  display: grid;
+  gap: 0.6rem;
+  padding: 0 1.15rem 1.15rem;
 }
 dialog {
   max-height: calc(100vh - 2rem);

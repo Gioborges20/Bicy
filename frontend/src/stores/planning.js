@@ -6,6 +6,9 @@ export const usePlanningStore = defineStore('planning', {
   getters: {
     openOrders: ({ data }) => data?.production_orders.filter((order) => order.open) ?? [],
     shortages: ({ data }) => data?.materials.filter((material) => material.shortage > 0) ?? [],
+    belowMinimum: ({ data }) => data?.materials.filter((material) => material.below_minimum) ?? [],
+    materialAlerts: ({ data }) =>
+      data?.materials.filter((material) => material.shortage > 0 || material.below_minimum) ?? [],
   },
   actions: {
     async load() {

@@ -6,6 +6,7 @@ const store = usePlanningStore()
 const tabs = [
   ['/', 'Visão geral'],
   ['/pedidos', 'Pedidos'],
+  ['/produtos', 'Produtos'],
   ['/necessidades', 'Necessidades'],
   ['/ordens', 'Ordens'],
   ['/programacao', 'Programação'],

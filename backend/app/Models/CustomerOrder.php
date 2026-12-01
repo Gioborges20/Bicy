@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -26,10 +25,9 @@ class CustomerOrder extends Model
         return $this->hasMany(ProductionOrder::class)->orderBy('position')->orderBy('id');
     }
 
-    /** Pedidos que ainda podem receber produção. */
-    public function scopeOpen(Builder $query): Builder
+    public function isOpen(): bool
     {
-        return $query->whereIn('status', ['pendente', 'em_producao']);
+        return in_array($this->status, ['pendente', 'em_producao'], true);
     }
 
     public function remainingQuantity(): int
@@ -42,7 +40,7 @@ class CustomerOrder extends Model
     /** Avança a situação do pedido conforme a produção. Nunca volta atrás nem reabre cancelado. */
     public function syncStatus(): void
     {
-        if (! in_array($this->status, ['pendente', 'em_producao'], true)) {
+        if (! $this->isOpen()) {
             return;
         }
 

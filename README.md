@@ -310,6 +310,14 @@ A carga lê os sete JSONs de `backend/database/data/`, com datas fixas (estoque 
 
 Todos os registros e campos dos JSONs são importados, inclusive o roteiro dos produtos. Como o layout não define um recurso por ordem, cada ordem carregada recebe como recurso principal a primeira etapa do roteiro. Quem já tinha o banco com os exemplos antigos deve recriá-lo com `migrate:fresh` antes da carga, para não misturar os dados.
 
+#### Regras de cálculo
+
+- **Necessidade de material:** quantidade a produzir × consumo por unidade × (1 + perda / 100). Soma as ordens planejadas e o saldo dos pedidos pendentes ou em produção que ainda não tem ordem aberta, inclusive ordens para estoque.
+- **Saldo livre:** disponível − reservado. A falta é o que a necessidade passa do saldo livre.
+- **Reserva e consumo:** liberar uma ordem reserva o material; apontar produção consome o estoque e a reserva; concluir ou cancelar devolve a reserva que sobrou. Sem material suficiente, a ordem não é liberada nem recebe apontamento. Reduzir a quantidade produzida devolve o material. No estoque inicial, a reserva corresponde ao saldo das ordens liberadas e em produção.
+- **Atendimento do pedido:** cada pedido é avaliado isoladamente contra o saldo livre.
+- **Capacidade:** as horas do roteiro para o saldo de cada ordem aberta são divididas igualmente entre os dias corridos até o término previsto e somadas por recurso. O cálculo não considera turnos, fins de semana nem a ordem das etapas, e ignora ordens com término vencido.
+
 Para rodar somente o Laravel fora do Docker, use os comandos abaixo no PowerShell. Execute a cópia somente se ainda não tiver um `.env`. Configure `DB_HOST=127.0.0.1` e as credenciais do seu MySQL no arquivo antes de migrar.
 
 ```powershell

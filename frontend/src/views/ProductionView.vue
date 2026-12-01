@@ -4,8 +4,9 @@ import { useRoute, useRouter } from 'vue-router'
 import { usePlanningStore } from '@/stores/planning'
 import PlanningTable from '@/components/PlanningTable.vue'
 import StatusBadge from '@/components/StatusBadge.vue'
+import WarningList from '@/components/WarningList.vue'
 import OrderForm from '@/components/OrderForm.vue'
-import { formatDate } from '@/components/format'
+import { formatDate, priorityLabels, routeText } from '@/components/format'
 
 const store = usePlanningStore()
 const route = useRoute()
@@ -56,25 +57,32 @@ function close() {
       <thead>
         <tr>
           <th>Ordem</th>
-          <th>Produto</th>
+          <th>Produto e recursos</th>
           <th>Quantidade</th>
-          <th>Recurso</th>
-          <th>Prazo</th>
+          <th>Prioridade</th>
+          <th>Período previsto</th>
+          <th>Entrega do pedido</th>
           <th>Progresso</th>
-          <th>Situação</th>
+          <th>Situação e avisos</th>
         </tr>
       </thead>
       <tbody>
         <tr v-for="order in orders" :key="order.id" @click="form = { order }">
           <td>
-            <button type="button" class="text-button" @click="form = { order }">
+            <button type="button" class="text-button" @click.stop="form = { order }">
               {{ order.code }}
             </button>
           </td>
-          <td>{{ order.product.name }}</td>
+          <td class="wide-cell">
+            {{ order.product.name }}
+            <small class="muted delay">{{ routeText(order) }}</small>
+          </td>
           <td>{{ order.planned_quantity }}</td>
-          <td>{{ order.resource.name }}</td>
-          <td>{{ formatDate(order.due_date) }}</td>
+          <td><StatusBadge :status="priorityLabels[order.priority]" /></td>
+          <td>{{ formatDate(order.planned_start) }} – {{ formatDate(order.planned_end) }}</td>
+          <td :class="{ shortage: order.late_forecast }">
+            {{ order.customer_order_code ? formatDate(order.due_date) : 'Para estoque' }}
+          </td>
           <td class="progress-cell">
             <div class="progress-label">
               <span
@@ -88,10 +96,16 @@ function close() {
               max="100"
             />
           </td>
-          <td><StatusBadge :status="order.status" /></td>
+          <td class="wide-cell">
+            <StatusBadge :status="order.status" />
+            <small v-if="order.completed_at" class="muted delay"
+              >em {{ formatDate(order.completed_at) }}</small
+            >
+            <WarningList :warnings="order.warnings" />
+          </td>
         </tr>
         <tr v-if="!orders.length">
-          <td colspan="7" class="empty">Nenhuma ordem encontrada.</td>
+          <td colspan="8" class="empty">Nenhuma ordem encontrada.</td>
         </tr>
       </tbody>
     </PlanningTable>

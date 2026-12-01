@@ -17,4 +17,10 @@ class Material extends Model
             'minimum_stock' => 'float',
         ];
     }
+
+    /** Saldo livre para novas ordens. */
+    public function freeQuantity(): float
+    {
+        return round($this->stock_quantity - $this->reserved_quantity, 3);
+    }
 }

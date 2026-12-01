@@ -4,12 +4,19 @@ import { usePlanningStore } from '@/stores/planning'
 import PlanningTable from '@/components/PlanningTable.vue'
 import PlanningDialog from '@/components/PlanningDialog.vue'
 import StatusBadge from '@/components/StatusBadge.vue'
+import { formatNumber } from '@/components/format'
 
 const store = usePlanningStore()
 const showList = ref(false)
 const copyMessage = ref('')
 const shoppingList = computed(() =>
-  store.shortages.map((item) => `${item.name} — ${item.shortage}`).join('\n'),
+  store.shortages
+    .map(
+      (item) =>
+        `${item.name} — ${formatNumber(item.shortage)} ${item.unit}` +
+        (item.lead_time_days === null ? '' : ` (reposição em ${item.lead_time_days} dias)`),
+    )
+    .join('\n'),
 )
 
 function openList() {
@@ -29,7 +36,7 @@ async function copyList() {
 
 <template>
   <div class="page-heading">
-    <h1>Necessidades</h1>
+    <h1>Necessidades e estoque</h1>
     <button type="button" @click="openList">Gerar lista de compras</button>
   </div>
   <div class="metrics">
@@ -40,18 +47,29 @@ async function copyList() {
       <span>Materiais com falta</span><strong>{{ store.shortages.length }}</strong>
     </div>
     <div class="panel metric">
-      <span>Materiais suficientes</span
-      ><strong>{{ store.data.materials.length - store.shortages.length }}</strong>
+      <span>Abaixo do estoque mínimo</span><strong>{{ store.belowMinimum.length }}</strong>
     </div>
   </div>
   <section class="panel">
-    <div class="panel-heading"><h2>Necessidades de materiais</h2></div>
+    <div class="panel-heading">
+      <div>
+        <h2>Necessidades de materiais</h2>
+        <p class="muted">
+          A necessidade soma ordens planejadas e saldos de pedidos ainda sem ordem, já com a perda.
+          Ordens liberadas e em produção estão na coluna Reservado.
+        </p>
+      </div>
+    </div>
     <PlanningTable label="Necessidades de materiais">
       <thead>
         <tr>
           <th>Material</th>
-          <th>Quantidade necessária</th>
-          <th>Saldo em estoque</th>
+          <th>Un.</th>
+          <th>Necessidade</th>
+          <th>Disponível</th>
+          <th>Reservado</th>
+          <th>Saldo livre</th>
+          <th>Mínimo</th>
           <th>Falta</th>
           <th>Situação</th>
         </tr>
@@ -59,13 +77,23 @@ async function copyList() {
       <tbody>
         <tr v-for="material in store.data.materials" :key="material.id">
           <td>{{ material.name }}</td>
-          <td>{{ material.required_quantity }}</td>
-          <td>{{ material.stock_quantity }}</td>
-          <td :class="{ shortage: material.shortage }">{{ material.shortage }}</td>
-          <td><StatusBadge :status="material.status" /></td>
+          <td>{{ material.unit }}</td>
+          <td>{{ formatNumber(material.required_quantity) }}</td>
+          <td>{{ formatNumber(material.stock_quantity) }}</td>
+          <td>{{ formatNumber(material.reserved_quantity) }}</td>
+          <td>{{ formatNumber(material.free_quantity) }}</td>
+          <td>{{ formatNumber(material.minimum_stock) }}</td>
+          <td :class="{ shortage: material.shortage }">{{ formatNumber(material.shortage) }}</td>
+          <td>
+            <StatusBadge :status="material.status" />
+            <StatusBadge
+              v-if="material.shortage && material.below_minimum"
+              status="Abaixo do mínimo"
+            />
+          </td>
         </tr>
         <tr v-if="!store.data.materials.length">
-          <td colspan="5" class="empty">Nenhum material cadastrado.</td>
+          <td colspan="9" class="empty">Nenhum material cadastrado.</td>
         </tr>
       </tbody>
     </PlanningTable>

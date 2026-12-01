@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\CustomerOrder;
+use App\Models\Material;
 use App\Models\ProductionOrder;
 use Database\Seeders\PlanningDemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -19,19 +20,106 @@ class PlanningTest extends TestCase
         $this->seed(PlanningDemoSeeder::class);
     }
 
-    public function test_it_aggregates_shared_demand_and_subtracts_produced_units(): void
+    public function test_demand_applies_loss_includes_stock_orders_and_counts_nothing_twice(): void
     {
         $planning = $this->getJson('/api/planning')->assertOk();
         $materials = collect($planning->json('materials'))->keyBy('code');
 
-        // Selim: saldos dos pedidos PED-0003 (15), 0004 (9), 0005 (10), 0006 (60) e 0009 (10).
-        $this->assertSame(104, $materials['M004']['required_quantity']);
-        $this->assertSame(0, $materials['M004']['shortage']);
-        // Pneu aro 29: mountain bikes (15 + 60) e kits de roda (20), 2 por unidade.
-        $this->assertSame(190, $materials['M006']['required_quantity']);
+        // Sem reserva: OP-0007 (20 kits), OP-0008 (10 infantis, estoque), PED-0005 (10) e PED-0006 (60).
+        $this->assertSame(80, $materials['M004']['required_quantity']);
+        $this->assertSame(160, $materials['M006']['required_quantity']);
+        // Tubo com 5% de perda: (20 × 4 + 60 × 7) × 1,05.
+        $this->assertSame(525, $materials['M001']['required_quantity']);
+        // Saldo livre = disponível - reservado: 80 - 30.
+        $this->assertSame(50, $materials['M006']['free_quantity']);
         $this->assertSame(110, $materials['M006']['shortage']);
         $this->assertSame(['M006'], $materials->where('shortage', '>', 0)->keys()->all());
-        $this->assertCount(6, $planning->json('customer_orders'));
+        $this->assertSame('Abaixo do mínimo', $materials['M019']['status']);
+        $this->assertCount(9, $planning->json('customer_orders'));
+    }
+
+    public function test_it_tells_whether_each_open_request_can_be_met(): void
+    {
+        $requests = collect($this->getJson('/api/planning')->json('customer_orders'))->keyBy('code');
+
+        $this->assertSame('Atendível', $requests['PED-0005']['availability']['status']);
+        $this->assertSame(['Pneu aro 29'], $requests['PED-0006']['availability']['missing']);
+        $this->assertSame('Material reservado', $requests['PED-0003']['availability']['status']);
+        $this->assertNull($requests['PED-0001']['availability']);
+        $this->assertSame(4, $requests->where('status', 'pendente')->count());
+    }
+
+    public function test_it_warns_about_deadlines_maintenance_and_capacity(): void
+    {
+        $request = CustomerOrder::where('code', 'PED-0006')->firstOrFail();
+        // 60 bicicletas em um único dia: a pintura precisaria de 20 h e tem 8 h.
+        $this->postJson('/api/production-orders', [
+            'customer_order_id' => $request->id, ...$this->newAttributes(60), 'planned_end' => '2026-12-02',
+        ])->assertCreated();
+
+        $orders = collect($this->getJson('/api/planning')->json('production_orders'))->keyBy('code');
+        $warnings = fn (string $code) => implode(' ', $orders[$code]['warnings']);
+
+        $this->assertTrue($orders['OP-0003']['late_forecast']);
+        $this->assertStringContainsString('após a entrega', $warnings('OP-0003'));
+        $this->assertStringContainsString('já passou', $warnings('OP-0004'));
+        $this->assertStringContainsString('Bancada de montagem de rodas está em manutenção', $warnings('OP-0007'));
+        $this->assertStringContainsString('Capacidade excedida em Pintura', $warnings('OP-0009'));
+        $this->assertStringContainsString('Falta de material: Pneu aro 29', $warnings('OP-0009'));
+        $this->assertSame([], $orders['OP-0001']['warnings']);
+    }
+
+    public function test_releasing_producing_and_cancelling_keep_the_stock_consistent(): void
+    {
+        $seat = fn () => Material::where('code', 'M004')->firstOrFail();
+        $url = '/api/production-orders/'.$this->notStartedOrder()->id;
+
+        // OP-0006 já está liberada: produzir 4 consome 4 selins do estoque e da reserva.
+        $this->putJson($url, [...$this->editAttributes(), 'produced_quantity' => 4])
+            ->assertOk()->assertJsonPath('data.status', 'Em andamento');
+        $this->assertSame([146.0, 30.0], [$seat()->stock_quantity, $seat()->reserved_quantity]);
+
+        // Cancelar devolve a reserva das 6 restantes; o que foi consumido não volta.
+        $this->putJson($url, [...$this->editAttributes(), 'produced_quantity' => 4, 'action' => 'cancel', 'notes' => 'Teste'])
+            ->assertOk()->assertJsonPath('data.status', 'Cancelada')->assertJsonPath('data.notes', 'Teste');
+        $this->assertSame([146.0, 24.0], [$seat()->stock_quantity, $seat()->reserved_quantity]);
+
+        $kit = ProductionOrder::where('code', 'OP-0007')->firstOrFail();
+        $this->putJson("/api/production-orders/{$kit->id}", [
+            'planned_start' => $kit->planned_start, 'planned_end' => $kit->planned_end,
+            'produced_quantity' => 0, 'version' => 1, 'action' => 'release',
+        ])->assertOk()->assertJsonPath('data.status', 'Liberada');
+        $this->assertSame(70.0, Material::where('code', 'M006')->firstOrFail()->reserved_quantity);
+    }
+
+    public function test_an_order_without_enough_material_cannot_be_released(): void
+    {
+        $request = CustomerOrder::where('code', 'PED-0006')->firstOrFail();
+        $id = $this->postJson('/api/production-orders', ['customer_order_id' => $request->id, ...$this->newAttributes(60)])
+            ->assertCreated()->json('data.id');
+        $before = Material::orderBy('id')->get(['stock_quantity', 'reserved_quantity'])->toArray();
+
+        $this->putJson("/api/production-orders/$id", [...$this->newAttributes(60), 'produced_quantity' => 0, 'version' => 1, 'action' => 'release'])
+            ->assertUnprocessable()->assertJsonValidationErrors('material');
+
+        $this->assertSame($before, Material::orderBy('id')->get(['stock_quantity', 'reserved_quantity'])->toArray());
+        $this->assertDatabaseHas('production_orders', ['id' => $id, 'status' => 'planejada', 'version' => 1]);
+    }
+
+    public function test_priority_and_resources_of_each_step_can_be_changed(): void
+    {
+        $order = $this->notStartedOrder();
+        $url = "/api/production-orders/{$order->id}";
+        $ids = array_column($order->steps, 'resource_id');
+
+        $this->putJson($url, [...$this->editAttributes(), 'step_resource_ids' => [$ids[0]]])
+            ->assertUnprocessable()->assertJsonValidationErrors('step_resource_ids');
+
+        $ids[3] = $ids[0];
+        $this->putJson($url, [...$this->editAttributes(), 'priority' => 'alta', 'step_resource_ids' => $ids])
+            ->assertOk()->assertJsonPath('data.priority', 'alta')
+            ->assertJsonPath('data.steps.3.resource_id', $ids[0]);
+        $this->assertSame($ids, array_column($order->refresh()->steps, 'resource_id'));
     }
 
     public function test_it_loads_every_record_and_field_from_the_json_files(): void
@@ -97,7 +185,7 @@ class PlanningTest extends TestCase
                 ->assertUnprocessable()->assertJsonValidationErrors('produced_quantity');
         }
 
-        $this->putJson($url, [...$attributes, 'conclude' => true])
+        $this->putJson($url, [...$attributes, 'action' => 'conclude'])
             ->assertUnprocessable()->assertJsonValidationErrors('produced_quantity');
 
         // Atingir o planejado não encerra sozinho: a conclusão é explícita.
@@ -116,7 +204,7 @@ class PlanningTest extends TestCase
         $url = "/api/production-orders/{$order->id}";
 
         // PED-0009 pede 10: concluir com 8 deixa o pedido em produção, com saldo.
-        $this->putJson($url, [...$this->editAttributes(), 'produced_quantity' => 8, 'conclude' => true])
+        $this->putJson($url, [...$this->editAttributes(), 'produced_quantity' => 8, 'action' => 'conclude'])
             ->assertOk()->assertJsonPath('data.status', 'Concluída')
             ->assertJsonPath('data.open', false)->assertJsonPath('data.completed_at', '2026-12-01');
         $this->assertSame('em_producao', $request->refresh()->status);
@@ -129,7 +217,7 @@ class PlanningTest extends TestCase
         $id = $this->postJson('/api/production-orders', ['customer_order_id' => $request->id, ...$this->newAttributes(5)])
             ->assertCreated()->json('data.id');
         $this->putJson("/api/production-orders/$id", [
-            ...$this->newAttributes(5), 'produced_quantity' => 6, 'conclude' => true, 'version' => 1,
+            ...$this->newAttributes(5), 'produced_quantity' => 6, 'action' => 'conclude', 'version' => 1,
         ])->assertOk()->assertJsonPath('data.progress', 100);
         $this->assertSame('atendido', $request->refresh()->status);
     }
@@ -176,7 +264,6 @@ class PlanningTest extends TestCase
     {
         return [
             'planned_quantity' => $quantity,
-            'production_resource_id' => $this->notStartedOrder()->production_resource_id,
             'planned_start' => '2026-12-02',
             'planned_end' => '2026-12-08',
         ];
@@ -187,7 +274,6 @@ class PlanningTest extends TestCase
         $order = $this->notStartedOrder();
 
         return [
-            'production_resource_id' => $order->production_resource_id,
             'planned_start' => $order->planned_start,
             'planned_end' => $order->planned_end,
             'produced_quantity' => 0,

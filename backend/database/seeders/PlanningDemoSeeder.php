@@ -46,10 +46,9 @@ class PlanningDemoSeeder extends Seeder
             }
 
             $structures = array_column($this->read('estrutura_produtos'), 'componentes', 'produto');
-            $products = $routes = [];
+            $products = [];
             foreach ($this->read('produtos') as $row) {
                 $code = $row['codigo'];
-                $routes[$code] = $row['roteiro'];
                 $products[$code] = Product::firstOrCreate(['code' => $code], [
                     'name' => $row['descricao'],
                     'unit' => $row['unidade_medida'],
@@ -94,8 +93,8 @@ class PlanningDemoSeeder extends Seeder
                 ProductionOrder::firstOrCreate(['code' => $row['numero']], [
                     'product_id' => $products[$row['produto']]->id,
                     'customer_order_id' => $row['pedido'] === null ? null : $requests[$row['pedido']]->id,
-                    // O layout não define recurso na ordem; o principal é a primeira etapa do roteiro.
-                    'production_resource_id' => $resources[$routes[$row['produto']][0]['recurso']]->id,
+                    // O layout não define recursos na ordem; ela começa com os do roteiro do produto.
+                    'steps' => ProductionOrder::stepsFromRoute($products[$row['produto']]),
                     'priority' => $row['prioridade'],
                     'planned_quantity' => $row['quantidade_planejada'],
                     'produced_quantity' => $row['quantidade_produzida'],

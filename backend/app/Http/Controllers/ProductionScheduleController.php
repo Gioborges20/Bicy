@@ -18,7 +18,7 @@ class ProductionScheduleController extends Controller
 
         $orders = ProductionOrder::open()
             ->scheduledBetween($start->toDateString(), $start->endOfMonth()->toDateString())
-            ->with(['product', 'customerOrder', 'resource'])
+            ->with(['product', 'customerOrder'])
             ->orderBy('position')->orderBy('id')->get();
 
         return response()->json([

@@ -4,7 +4,7 @@ import { usePlanningStore } from '@/stores/planning'
 import { getSchedule } from '@/services/planning'
 import PlanningTable from '@/components/PlanningTable.vue'
 import StatusBadge from '@/components/StatusBadge.vue'
-import { daysBetween, formatDate } from '@/components/format'
+import { daysBetween, formatDate, priorityLabels, routeText } from '@/components/format'
 
 const store = usePlanningStore()
 const selectedDate = ref(store.data.date)
@@ -212,7 +212,8 @@ async function move(index, direction) {
           <tr>
             <th>Ordem</th>
             <th>Produto</th>
-            <th>Recurso</th>
+            <th>Recursos</th>
+            <th>Prioridade</th>
             <th>Período previsto</th>
             <th>Prazo do pedido</th>
             <th>Situação</th>
@@ -227,11 +228,12 @@ async function move(index, direction) {
               }}</RouterLink>
             </td>
             <td>{{ order.product.name }}</td>
-            <td>{{ order.resource.name }}</td>
+            <td class="wide-cell">{{ routeText(order) }}</td>
+            <td><StatusBadge :status="priorityLabels[order.priority]" /></td>
             <td>{{ formatDate(order.planned_start) }} – {{ formatDate(order.planned_end) }}</td>
             <td>
               {{ formatDate(order.due_date) }}
-              <small v-if="order.planned_end > order.due_date" class="shortage delay">
+              <small v-if="order.late_forecast" class="shortage delay">
                 Término {{ daysBetween(order.due_date, order.planned_end) }}
                 {{ daysBetween(order.due_date, order.planned_end) === 1 ? 'dia' : 'dias' }} após o
                 prazo
