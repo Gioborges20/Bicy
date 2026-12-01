@@ -307,6 +307,19 @@ docker compose run --rm --no-deps backend php artisan test
 ```
 
 
+### Frontend sem Docker
+
+Com o Laravel rodando na porta 8000, abra outro terminal e use Node 22.18 ou posterior da série 22:
+
+```powershell
+cd frontend
+npm ci
+npm run dev
+```
+
+Abra `http://localhost:5173`. O Vite encaminha `/api` para `http://127.0.0.1:8000`. Se o Laravel estiver em outro endereço, defina `BACKEND_URL` no ambiente antes de iniciar o Vite.
+
+
 ### Passo 7 · Abrir no navegador
 
 | Endereço | O que é |
