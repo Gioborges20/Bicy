@@ -492,6 +492,40 @@ Depois rode `docker compose up -d` de novo.
 **A página em localhost:5173 não abre**
 O frontend ainda está instalando as dependências. Acompanhe com `docker compose logs -f frontend` e espere aparecer `Local: http://localhost:5173/`.
 
+## Telas do sistema
+
+As capturas abaixo foram feitas com os dados da carga inicial, na data de referência de 01/12/2026. As imagens ficam em `docs/telas/`.
+
+### Visão geral
+
+Reúne o que pede atenção: 4 pedidos pendentes, 1 ordem atrasada, 1 ordem com término previsto depois da entrega, 1 material com falta, 2 abaixo do estoque mínimo e 1 recurso parado. Abaixo, o andamento da produção por situação (16 de 80 unidades produzidas nas ordens em aberto) e a programação das ordens em aberto.
+
+![Tela Visão geral](docs/telas/visao-geral.png)
+
+### Pedidos
+
+Lista os pedidos com cliente, produto, quantidade, saldo, entrega, prioridade e situação. A coluna **Atendimento** diz se o estoque cobre o pedido: o PED-0006 aparece com falta de pneu aro 29, e o PED-0005 e o PED-0007 aparecem como atendíveis. Ao escolher um pedido, a tela mostra a estrutura do produto dele.
+
+![Tela Pedidos](docs/telas/pedidos.png)
+
+### Produtos
+
+Mostra a estrutura e o roteiro de cada produto: os materiais, o tipo, a quantidade por unidade e a perda, além da unidade e do lote mínimo.
+
+![Tela Produtos](docs/telas/produtos.png)
+
+### Necessidades e estoque
+
+Compara a necessidade de cada material com o estoque: disponível, reservado, saldo livre, mínimo e falta. Dos 19 materiais, 1 tem falta e 2 estão abaixo do mínimo. O botão **Gerar lista de compras** monta, pronta para copiar, a lista dos materiais em falta com as quantidades.
+
+![Tela Necessidades e estoque](docs/telas/necessidades.png)
+
+### Ordens de produção
+
+Lista as ordens com produto e etapas do roteiro, quantidade, prioridade, período previsto, entrega do pedido, progresso e situação. Os avisos aparecem na própria linha: a OP-0003 termina depois da entrega do pedido e a OP-0004 está atrasada. O botão **Nova ordem** cria uma ordem a partir de um pedido ou para estoque.
+
+![Tela Ordens de produção](docs/telas/ordens.png)
+
 ## Estrutura de pastas
 
 | Pasta | Conteúdo |
