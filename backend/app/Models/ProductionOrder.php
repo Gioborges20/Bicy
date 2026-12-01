@@ -36,6 +36,11 @@ class ProductionOrder extends Model
         return $query->whereColumn('produced_quantity', '<', 'planned_quantity');
     }
 
+    public function scopeScheduledBetween(Builder $query, string $start, string $end): Builder
+    {
+        return $query->where('planned_start', '<=', $end)->where('planned_end', '>=', $start);
+    }
+
     public function code(): string
     {
         return 'OP-'.($this->id + 202);

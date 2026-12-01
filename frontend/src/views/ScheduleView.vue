@@ -1,125 +1,269 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { usePlanningStore } from '@/stores/planning'
+import { getSchedule } from '@/services/planning'
+import PlanningTable from '@/components/PlanningTable.vue'
+import StatusBadge from '@/components/StatusBadge.vue'
 import { daysBetween, formatDate } from '@/components/format'
 
 const store = usePlanningStore()
+const selectedDate = ref(store.data.date)
+const mode = ref('calendar')
+const schedule = ref([])
+const loading = ref(false)
 const error = ref('')
-const timeline = computed(() => {
-  const dates = store.openOrders
-    .flatMap(({ due_date, planned_start, planned_end }) => [due_date, planned_start, planned_end])
-    .sort()
-  const first = dates[0] ?? store.data.date
-  const last = dates.at(-1) ?? first
-  return { first, last, days: daysBetween(first, last) + 1 }
+const moveError = ref('')
+const refresh = ref(0)
+const month = computed(() => selectedDate.value.slice(0, 7))
+const monthFormat = new Intl.DateTimeFormat('pt-BR', {
+  month: 'long',
+  year: 'numeric',
+  timeZone: 'UTC',
 })
+const weekdays = [
+  ['Seg', 'Segunda-feira'],
+  ['Ter', 'Terça-feira'],
+  ['Qua', 'Quarta-feira'],
+  ['Qui', 'Quinta-feira'],
+  ['Sex', 'Sexta-feira'],
+  ['Sáb', 'Sábado'],
+  ['Dom', 'Domingo'],
+]
+const monthStart = computed(() => new Date(`${month.value}-01T00:00:00Z`))
+const monthDays = computed(() => {
+  const end = new Date(monthStart.value)
+  end.setUTCMonth(end.getUTCMonth() + 1, 0)
+  return Array.from({ length: end.getUTCDate() }, (_, index) => {
+    const number = index + 1
+    const date = `${month.value}-${String(number).padStart(2, '0')}`
+    return { date, number, count: ordersFor(date).length }
+  })
+})
+const dailyOrders = computed(() => ordersFor(selectedDate.value))
 
-function percentage(date, offset = 0) {
-  return (100 * (daysBetween(timeline.value.first, date) + offset)) / timeline.value.days
+watch(
+  [month, refresh],
+  async ([value], _, onCleanup) => {
+    const abort = new AbortController()
+    onCleanup(() => abort.abort())
+    loading.value = true
+    error.value = ''
+    schedule.value = []
+    try {
+      const response = await getSchedule(value, abort.signal)
+      if (!abort.signal.aborted) schedule.value = response.production_orders
+    } catch (failure) {
+      if (!abort.signal.aborted) error.value = failure.message
+    } finally {
+      if (!abort.signal.aborted) loading.value = false
+    }
+  },
+  { immediate: true },
+)
+
+function ordersFor(date) {
+  return schedule.value.filter((order) => order.planned_start <= date && date <= order.planned_end)
+}
+
+function chooseDate(date) {
+  if (!date) return
+  selectedDate.value = date
+  moveError.value = ''
+}
+
+function shiftMonth(amount) {
+  const target = new Date(monthStart.value)
+  target.setUTCMonth(target.getUTCMonth() + amount)
+  chooseDate(target.toISOString().slice(0, 10))
 }
 
 async function move(index, direction) {
-  const previous = store.openOrders.map(({ id }) => id)
+  if (loading.value || store.saving) return
+  const date = selectedDate.value
+  const previous = dailyOrders.value.map(({ id }) => id)
   const destination = index + direction
   if (destination < 0 || destination >= previous.length) return
+
   const next = [...previous]
   next[index] = previous[destination]
   next[destination] = previous[index]
-  error.value = ''
+  moveError.value = ''
   try {
-    await store.reorder(previous, next)
+    await store.reorder(previous, next, date)
   } catch (failure) {
-    error.value =
-      failure.status === 409
-        ? 'A fila mudou. Confira a sequência atualizada antes de tentar novamente.'
-        : failure.message
+    if (date === selectedDate.value) {
+      moveError.value =
+        failure.status === 409
+          ? 'A programação mudou. Confira a sequência atualizada antes de tentar novamente.'
+          : failure.message
+    }
+  } finally {
+    refresh.value++
   }
 }
 </script>
 
 <template>
-  <div class="page-heading"><h1>Programação</h1></div>
-  <section class="panel">
+  <div class="page-heading">
+    <h1>Programação</h1>
+    <div class="schedule-modes" role="group" aria-label="Visualização da programação">
+      <button
+        type="button"
+        :class="{ secondary: mode !== 'calendar' }"
+        :aria-pressed="mode === 'calendar'"
+        @click="mode = 'calendar'"
+      >
+        Calendário
+      </button>
+      <button
+        type="button"
+        :class="{ secondary: mode !== 'list' }"
+        :aria-pressed="mode === 'list'"
+        @click="mode = 'list'"
+      >
+        Lista
+      </button>
+    </div>
+  </div>
+
+  <div class="schedule-toolbar">
+    <label
+      >Data da programação
+      <input type="date" :value="selectedDate" @change="chooseDate($event.target.value)" />
+    </label>
+    <button type="button" class="secondary" @click="chooseDate(store.data.date)">Hoje</button>
+  </div>
+
+  <section
+    v-if="mode === 'calendar'"
+    class="panel schedule-calendar"
+    aria-label="Calendário de produção"
+  >
     <div class="panel-heading">
-      <h2>Fila de produção</h2>
-      <div class="legend">
-        <span><i class="legend-bar" /> Período previsto</span
-        ><span><i class="legend-due" /> Prazo do pedido</span>
+      <h2 class="month-name">{{ monthFormat.format(monthStart) }}</h2>
+      <div class="queue-buttons">
+        <button
+          type="button"
+          class="secondary icon-button"
+          aria-label="Mês anterior"
+          @click="shiftMonth(-1)"
+        >
+          ‹
+        </button>
+        <button
+          type="button"
+          class="secondary icon-button"
+          aria-label="Próximo mês"
+          @click="shiftMonth(1)"
+        >
+          ›
+        </button>
       </div>
     </div>
-    <p v-if="error" class="error schedule-error" role="alert">{{ error }}</p>
-    <div
-      v-if="store.openOrders.length"
-      class="table-wrap"
-      tabindex="0"
-      role="region"
-      aria-label="Linha do tempo das ordens"
-    >
-      <div class="timeline">
-        <div class="timeline-row timeline-heading">
-          <span>Ordem</span>
-          <div class="timeline-dates">
-            <span>{{ formatDate(timeline.first) }}</span
-            ><span v-if="timeline.last !== timeline.first">{{ formatDate(timeline.last) }}</span>
-          </div>
-          <span>Sequência</span>
-        </div>
-        <div v-for="(order, index) in store.openOrders" :key="order.id" class="timeline-row">
-          <div class="timeline-order">
-            <RouterLink :to="{ path: '/ordens', query: { ordem: order.id } }">{{
-              order.code
-            }}</RouterLink>
-            <span>{{ order.product.name }}</span>
-            <small class="muted">{{ order.resource.name }}</small>
-          </div>
-          <div>
-            <div class="timeline-track" aria-hidden="true">
-              <span
-                class="timeline-bar"
-                :class="{ overdue: order.planned_end > order.due_date }"
-                :style="{
-                  left: percentage(order.planned_start) + '%',
-                  width: percentage(order.planned_end, 1) - percentage(order.planned_start) + '%',
-                }"
-              />
-              <span
-                class="timeline-marker"
-                :style="{ left: percentage(order.due_date, 0.5) + '%' }"
-              />
-            </div>
-            <small class="muted"
-              >{{ formatDate(order.planned_start) }} – {{ formatDate(order.planned_end) }} · Prazo
-              {{ formatDate(order.due_date) }}</small
-            >
-            <small v-if="order.planned_end > order.due_date" class="shortage delay">
-              Término {{ daysBetween(order.due_date, order.planned_end) }}
-              {{ daysBetween(order.due_date, order.planned_end) === 1 ? 'dia' : 'dias' }} após o
-              prazo
-            </small>
-          </div>
-          <div class="queue-buttons">
-            <button
-              class="secondary icon-button"
-              type="button"
-              :aria-label="`Subir ${order.code}`"
-              :disabled="index === 0 || store.saving"
-              @click="move(index, -1)"
-            >
-              ↑
-            </button>
-            <button
-              class="secondary icon-button"
-              type="button"
-              :aria-label="`Descer ${order.code}`"
-              :disabled="index === store.openOrders.length - 1 || store.saving"
-              @click="move(index, 1)"
-            >
-              ↓
-            </button>
-          </div>
-        </div>
-      </div>
+    <div class="calendar-grid">
+      <span
+        v-for="[short, full] in weekdays"
+        :key="short"
+        class="calendar-weekday"
+        :aria-label="full"
+        >{{ short }}</span
+      >
+      <button
+        v-for="day in monthDays"
+        :key="day.date"
+        type="button"
+        class="calendar-day"
+        :class="{ 'calendar-selected': day.date === selectedDate }"
+        :aria-pressed="day.date === selectedDate"
+        :aria-current="day.date === store.data.date ? 'date' : undefined"
+        :aria-label="
+          formatDate(day.date) +
+          (loading || error ? '' : `, ${day.count} ${day.count === 1 ? 'ordem' : 'ordens'}`)
+        "
+        :style="
+          day.number === 1 ? { gridColumnStart: ((monthStart.getUTCDay() + 6) % 7) + 1 } : undefined
+        "
+        @click="chooseDate(day.date)"
+      >
+        <span>{{ day.number }}</span>
+        <small v-if="day.count" class="calendar-count"
+          >{{ day.count }} <span>{{ day.count === 1 ? 'ordem' : 'ordens' }}</span></small
+        >
+      </button>
     </div>
-    <p v-else class="empty">Nenhuma ordem em aberto.</p>
+  </section>
+
+  <section class="panel" :aria-busy="loading">
+    <div class="panel-heading">
+      <h2>Ordens de {{ formatDate(selectedDate) }}</h2>
+      <span v-if="!loading && !error" class="muted"
+        >{{ dailyOrders.length }} {{ dailyOrders.length === 1 ? 'ordem' : 'ordens' }}</span
+      >
+    </div>
+    <p v-if="loading" class="empty" role="status">Carregando programação…</p>
+    <div v-else-if="error" class="error retry" role="alert">
+      <span>{{ error }}</span>
+      <button type="button" @click="refresh++">Tentar novamente</button>
+    </div>
+    <template v-else>
+      <p v-if="moveError" class="error schedule-error" role="alert">{{ moveError }}</p>
+      <PlanningTable v-if="dailyOrders.length" label="Ordens programadas no dia">
+        <thead>
+          <tr>
+            <th>Ordem</th>
+            <th>Produto</th>
+            <th>Recurso</th>
+            <th>Período previsto</th>
+            <th>Prazo do pedido</th>
+            <th>Situação</th>
+            <th>Sequência</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="(order, index) in dailyOrders" :key="order.id">
+            <td>
+              <RouterLink :to="{ path: '/ordens', query: { ordem: order.id } }">{{
+                order.code
+              }}</RouterLink>
+            </td>
+            <td>{{ order.product.name }}</td>
+            <td>{{ order.resource.name }}</td>
+            <td>{{ formatDate(order.planned_start) }} – {{ formatDate(order.planned_end) }}</td>
+            <td>
+              {{ formatDate(order.due_date) }}
+              <small v-if="order.planned_end > order.due_date" class="shortage delay">
+                Término {{ daysBetween(order.due_date, order.planned_end) }}
+                {{ daysBetween(order.due_date, order.planned_end) === 1 ? 'dia' : 'dias' }} após o
+                prazo
+              </small>
+            </td>
+            <td><StatusBadge :status="order.status" /></td>
+            <td>
+              <div class="queue-buttons">
+                <button
+                  type="button"
+                  class="secondary icon-button"
+                  :aria-label="'Subir ' + order.code"
+                  :disabled="index === 0 || store.saving"
+                  @click="move(index, -1)"
+                >
+                  ↑
+                </button>
+                <button
+                  type="button"
+                  class="secondary icon-button"
+                  :aria-label="'Descer ' + order.code"
+                  :disabled="index === dailyOrders.length - 1 || store.saving"
+                  @click="move(index, 1)"
+                >
+                  ↓
+                </button>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </PlanningTable>
+      <p v-else class="empty">Nenhuma ordem em aberto programada para este dia.</p>
+    </template>
   </section>
 </template>

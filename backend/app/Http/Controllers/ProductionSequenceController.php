@@ -14,8 +14,11 @@ class ProductionSequenceController extends Controller
         $previous = array_map('intval', $request->validated('previous_order_ids'));
         $next = array_map('intval', $request->validated('order_ids'));
 
-        $planning->change(function () use ($previous, $next) {
-            $open = ProductionOrder::open()->orderBy('position')->orderBy('id')->get();
+        $date = $request->validated('date');
+        $planning->change(function () use ($previous, $next, $date) {
+            $open = ProductionOrder::open()
+                ->when($date, fn ($query) => $query->scheduledBetween($date, $date))
+                ->orderBy('position')->orderBy('id')->get();
             $current = $open->modelKeys();
 
             abort_if(
