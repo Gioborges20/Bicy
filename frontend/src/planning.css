@@ -366,6 +366,12 @@ label {
   align-items: center;
   gap: 0.55rem;
 }
+.page-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  flex-wrap: wrap;
+}
 input[type='checkbox'] {
   width: auto;
 }

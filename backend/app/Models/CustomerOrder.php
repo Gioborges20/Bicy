@@ -25,6 +25,11 @@ class CustomerOrder extends Model
         return $this->hasMany(ProductionOrder::class)->orderBy('position')->orderBy('id');
     }
 
+    public static function nextCode(): string
+    {
+        return sprintf('PED-%04d', (int) substr((string) static::max('code'), 4) + 1);
+    }
+
     public function isOpen(): bool
     {
         return in_array($this->status, ['pendente', 'em_producao'], true);

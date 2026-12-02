@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { getPlanning, saveOrder, saveSequence } from '@/services/planning'
+import { createRequest, getPlanning, saveOrder, saveSequence } from '@/services/planning'
 
 export const usePlanningStore = defineStore('planning', {
   state: () => ({ data: null, loading: false, error: '', saving: false }),
@@ -25,8 +25,9 @@ export const usePlanningStore = defineStore('planning', {
     async change(action) {
       this.saving = true
       try {
-        await action()
+        const result = await action()
         await this.load()
+        return result
       } catch (error) {
         if (error.status === 409) await this.load()
         throw error
@@ -36,6 +37,9 @@ export const usePlanningStore = defineStore('planning', {
     },
     saveOrder(id, values) {
       return this.change(() => saveOrder(id, values))
+    },
+    createRequest(values) {
+      return this.change(() => createRequest(values))
     },
     reorder(previous, next, date, lineId) {
       return this.change(() => saveSequence(previous, next, date, lineId))

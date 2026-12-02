@@ -3,12 +3,20 @@ import { computed, ref } from 'vue'
 import { usePlanningStore } from '@/stores/planning'
 import PlanningTable from '@/components/PlanningTable.vue'
 import ProductStructure from '@/components/ProductStructure.vue'
+import RequestForm from '@/components/RequestForm.vue'
 import StatusBadge from '@/components/StatusBadge.vue'
 import { formatDate, priorityLabels, requestStatusLabels } from '@/components/format'
 
 const store = usePlanningStore()
 const status = ref('pendente')
 const selected = ref(null)
+const creating = ref(false)
+
+// O pedido novo é pendente: mostra a lista de pendentes já com ele selecionado.
+function showCreated(id) {
+  status.value = 'pendente'
+  selected.value = id
+}
 const orders = computed(() =>
   store.data.customer_orders.filter((order) => !status.value || order.status === status.value),
 )
@@ -20,15 +28,18 @@ const order = computed(
 <template>
   <div class="page-heading">
     <h1>Pedidos</h1>
-    <label class="inline-filter"
-      >Situação
-      <select v-model="status">
-        <option v-for="(label, value) in requestStatusLabels" :key="value" :value="value">
-          {{ label }}
-        </option>
-        <option value="">Todas</option>
-      </select>
-    </label>
+    <div class="page-actions">
+      <label class="inline-filter"
+        >Situação
+        <select v-model="status">
+          <option v-for="(label, value) in requestStatusLabels" :key="value" :value="value">
+            {{ label }}
+          </option>
+          <option value="">Todas</option>
+        </select>
+      </label>
+      <button type="button" @click="creating = true">Novo pedido</button>
+    </div>
   </div>
   <section class="panel section-gap">
     <PlanningTable label="Pedidos">
@@ -112,4 +123,5 @@ const order = computed(
       >
     </div>
   </section>
+  <RequestForm v-if="creating" @created="showCreated" @close="creating = false" />
 </template>
